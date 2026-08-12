@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="navy-gold">
+<html lang="ko" data-theme="navy-burgundy">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,53 +8,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* ===== 테마 팔레트 (data-theme 속성으로 전환) ===== */
-  html[data-theme="navy-gold"]{
-    --ink:#0f1218; --panel:#171b26; --panel-2:#1e2330; --line:#2a3040;
-    --gold:#d7a24a; --gold-dim:#9c7a41; --teal:#5fa8a0; --paper:#f0ece2;
-    --paper-dim:#a9a79c; --red:#c4664a; --new:#7fb2e0; --ok:#5fa8a0; --none:#565c6c;
-    --on-accent:#0f1218; --text-soft:#cfd0d6; --popover-text:#dfe0e6;
-  }
-  html[data-theme="light-paper"]{
-    --ink:#f7f3ea; --panel:#ffffff; --panel-2:#efe9db; --line:#ddd4c0;
-    --gold:#b8863f; --gold-dim:#8f6a30; --teal:#2f7d72; --paper:#1c1d22;
-    --paper-dim:#6b6a63; --red:#b23c28; --new:#2f6fa8; --ok:#2f7d72; --none:#9a978a;
-    --on-accent:#fff7ea; --text-soft:#4a4a46; --popover-text:#33322e;
-  }
-  html[data-theme="mono"]{
-    --ink:#111111; --panel:#1a1a1a; --panel-2:#212121; --line:#333333;
-    --gold:#e8e8e8; --gold-dim:#999999; --teal:#bbbbbb; --paper:#f2f2f2;
-    --paper-dim:#8a8a8a; --red:#e05252; --new:#9c9c9c; --ok:#bbbbbb; --none:#555555;
-    --on-accent:#111111; --text-soft:#c7c7c7; --popover-text:#d6d6d6;
-  }
   html[data-theme="navy-burgundy"]{
     --ink:#0f1218; --panel:#171b26; --panel-2:#1e2330; --line:#2a3040;
     --gold:#c2447c; --gold-dim:#8f2f59; --teal:#5fa8a0; --paper:#f0ece2;
     --paper-dim:#a9a79c; --red:#c4664a; --new:#7fb2e0; --ok:#5fa8a0; --none:#565c6c;
     --on-accent:#fdf3f7; --text-soft:#cfd0d6; --popover-text:#dfe0e6;
-  }
-  html[data-theme="cool-slate"]{
-    --ink:#10141c; --panel:#161c27; --panel-2:#1c2331; --line:#2b3444;
-    --gold:#6fa8dc; --gold-dim:#4d7ba8; --teal:#7ec9c1; --paper:#e7ebf2;
-    --paper-dim:#8d97a8; --red:#d1665a; --new:#8fb7e8; --ok:#7ec9c1; --none:#4a5261;
-    --on-accent:#10141c; --text-soft:#c2c9d4; --popover-text:#d3d9e2;
-  }
-  html[data-theme="studio-console"]{
-    --ink:#15171b; --panel:#1c1f24; --panel-2:#242830; --line:#343a42;
-    --gold:#82c46b; --gold-dim:#5a8f4a; --teal:#e0a458; --paper:#eceee9;
-    --paper-dim:#9aa39c; --red:#c76a4f; --new:#6fb8d9; --ok:#82c46b; --none:#4a4f57;
-    --on-accent:#15171b; --text-soft:#c9ccc7; --popover-text:#daddd8;
-  }
-  html[data-theme="manuscript"]{
-    --ink:#efe6d3; --panel:#f8f2e4; --panel-2:#e8dec7; --line:#d3c6a3;
-    --gold:#8a3a2e; --gold-dim:#6b2b22; --teal:#2c3a5e; --paper:#2a2620;
-    --paper-dim:#7a7261; --red:#8a3a2e; --new:#3b5a8a; --ok:#4f7a5c; --none:#a89f88;
-    --on-accent:#f8f2e4; --text-soft:#4a453a; --popover-text:#3a352c;
-  }
-  html[data-theme="spectrogram"]{
-    --ink:#0b0f16; --panel:#121722; --panel-2:#1a2130; --line:#2a3346;
-    --gold:#3ecfe0; --gold-dim:#2a94a3; --teal:#f0955f; --paper:#e8ecf2;
-    --paper-dim:#8b93a3; --red:#d1495c; --new:#5fa8e0; --ok:#3ecfe0; --none:#4a5164;
-    --on-accent:#0b0f16; --text-soft:#c3c9d6; --popover-text:#d3d8e2;
   }
   *{box-sizing:border-box;}
   html{background-color:var(--ink) !important;transition:background-color .15s ease;}
@@ -72,12 +30,6 @@
   nav.topnav button{color:var(--paper-dim);border:1px solid var(--line);padding:8px 15px;border-radius:100px;background:transparent;font-family:'JetBrains Mono',monospace;font-size:12.5px;cursor:pointer;}
   nav.topnav button.active{color:var(--on-accent);background:var(--gold);border-color:var(--gold);font-weight:700;}
   nav.topnav button:hover{border-color:var(--gold-dim);}
-
-  .theme-switcher{display:flex;gap:9px;align-items:center;padding:14px 0 0;flex-wrap:wrap;}
-  .theme-switcher .ts-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--paper-dim);letter-spacing:.06em;text-transform:uppercase;margin-right:3px;}
-  .theme-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;flex:none;background-size:cover;box-shadow:none;transition:border-color .12s ease,transform .12s ease;}
-  .theme-dot:hover{transform:scale(1.12);}
-  .theme-dot.active{border-color:var(--paper);}
 
   header{border-bottom:1px solid var(--line);padding:24px 0 26px;}
   .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;color:var(--teal);text-transform:uppercase;margin-bottom:12px;}
@@ -213,7 +165,6 @@
     table.radartable th, .statustable th, .dealtable th{font-size:10px;padding:7px 6px;}
     table.radartable td, .statustable td, .dealtable td{padding:9px 6px;}
     .meta-row{gap:8px;}
-    .theme-dot{width:19px;height:19px;}
   }
 </style>
 </head>
@@ -224,18 +175,6 @@
     <button id="btn-tools" class="active" onclick="showTab('tools')">🎵 AI 음악 툴</button>
     <button id="btn-plugins" onclick="showTab('plugins')">🎛️ 플러그인·가상악기</button>
   </nav>
-
-  <div class="theme-switcher" role="group" aria-label="색 테마 선택">
-    <span class="ts-label">테마</span>
-    <button class="theme-dot active" data-theme="navy-gold" title="다크 네이비 + 골드 + 틸 (기본)" onclick="setTheme('navy-gold',this)" style="background:linear-gradient(135deg,#0f1218 35%,#d7a24a 68%,#5fa8a0 100%);"></button>
-    <button class="theme-dot" data-theme="light-paper" title="라이트 페이퍼" onclick="setTheme('light-paper',this)" style="background:linear-gradient(135deg,#f7f3ea 35%,#b8863f 68%,#2f7d72 100%);"></button>
-    <button class="theme-dot" data-theme="mono" title="모노크롬 미니멀" onclick="setTheme('mono',this)" style="background:linear-gradient(135deg,#111111 35%,#e8e8e8 68%,#bbbbbb 100%);"></button>
-    <button class="theme-dot" data-theme="navy-burgundy" title="다크 네이비 + 자주색 포인트" onclick="setTheme('navy-burgundy',this)" style="background:linear-gradient(135deg,#0f1218 35%,#c2447c 68%,#5fa8a0 100%);"></button>
-    <button class="theme-dot" data-theme="cool-slate" title="쿨 슬레이트 (블루그레이)" onclick="setTheme('cool-slate',this)" style="background:linear-gradient(135deg,#10141c 35%,#6fa8dc 68%,#7ec9c1 100%);"></button>
-    <button class="theme-dot" data-theme="studio-console" title="스튜디오 콘솔 (그래파이트 + 콘솔 그린/앰버)" onclick="setTheme('studio-console',this)" style="background:linear-gradient(135deg,#15171b 35%,#82c46b 68%,#e0a458 100%);"></button>
-    <button class="theme-dot" data-theme="manuscript" title="악보 원고 (크림지 + 잉크 레드/네이비)" onclick="setTheme('manuscript',this)" style="background:linear-gradient(135deg,#efe6d3 35%,#8a3a2e 68%,#2c3a5e 100%);"></button>
-    <button class="theme-dot" data-theme="spectrogram" title="스펙트로그램 (딥 인디고 + 시안/코랄)" onclick="setTheme('spectrogram',this)" style="background:linear-gradient(135deg,#0b0f16 35%,#3ecfe0 68%,#f0955f 100%);"></button>
-  </div>
 
   <header>
     <div class="eyebrow">Composer's Weekly Signal</div>
@@ -581,10 +520,6 @@
 </div>
 
 <script>
-function setTheme(name, btn){
-  document.documentElement.setAttribute('data-theme', name);
-  document.querySelectorAll('.theme-dot').forEach(function(b){ b.classList.toggle('active', b === btn); });
-}
 function showTab(name){
   document.getElementById('tab-tools').classList.toggle('active', name==='tools');
   document.getElementById('tab-plugins').classList.toggle('active', name==='plugins');
