@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="navy-burgundy">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 뮤직 위클리 — 작곡가를 위한 브리핑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ===== 테마 팔레트 (data-theme 속성으로 전환) ===== */
+  html[data-theme="navy-burgundy"]{
+    --ink:#0f1218; --panel:#171b26; --panel-2:#1e2330; --line:#2a3040;
+    --gold:#c2447c; --gold-dim:#8f2f59; --teal:#5fa8a0; --paper:#f0ece2;
+    --paper-dim:#a9a79c; --red:#c4664a; --new:#7fb2e0; --ok:#5fa8a0; --none:#565c6c;
+    --on-accent:#fdf3f7; --text-soft:#cfd0d6; --popover-text:#dfe0e6;
+  }
+  *{box-sizing:border-box;}
+  html{background-color:var(--ink) !important;transition:background-color .15s ease;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:var(--ink) !important;color:var(--paper) !important;font-family:'Inter',sans-serif;line-height:1.65;
+    -webkit-font-smoothing:antialiased;font-size:16px;
+    word-break:keep-all;overflow-wrap:break-word;
+    min-height:100vh;
+    transition:background-color .15s ease,color .15s ease;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px 80px;background-color:var(--ink);}
+
+  nav.topnav{display:flex;gap:10px;padding:18px 0 0;font-family:'JetBrains Mono',monospace;font-size:12.5px;flex-wrap:wrap;align-items:center;}
+  nav.topnav button{color:var(--paper-dim);border:1px solid var(--line);padding:8px 15px;border-radius:100px;background:transparent;font-family:'JetBrains Mono',monospace;font-size:12.5px;cursor:pointer;}
+  nav.topnav button.active{color:var(--on-accent);background:var(--gold);border-color:var(--gold);font-weight:700;}
+  nav.topnav button:hover{border-color:var(--gold-dim);}
+
+  header{border-bottom:1px solid var(--line);padding:24px 0 26px;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;color:var(--teal);text-transform:uppercase;margin-bottom:12px;}
+  h1{font-family:'Nanum Myeongjo',Georgia,serif;font-weight:800;font-size:38px;line-height:1.2;margin:0 0 10px;letter-spacing:-.01em;}
+  h1 em{font-style:normal;color:var(--gold);}
+  .sub{color:var(--paper-dim);font-size:16px;max-width:600px;}
+  .sub .nowrap{white-space:nowrap;}
+  .meta-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  .badge{font-family:'JetBrains Mono',monospace;font-size:12px;padding:5px 11px;border:1px solid var(--line);border-radius:100px;color:var(--paper-dim);white-space:nowrap;}
+  .badge.live{border-color:var(--gold-dim);color:var(--gold);}
+
+  .waveform{width:100%;height:30px;margin:0 0 4px;opacity:.8;}
+  .waveform path{stroke:var(--line);}
+
+  .tldr{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:6px;padding:18px 22px;margin:30px 0 8px;}
+  .tldr h2{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 10px;}
+  .tldr ul{margin:0;padding-left:18px;}
+  .tldr li{margin-bottom:7px;font-size:15px;}
+  .tldr li:last-child{margin-bottom:0;}
+
+  .methodbar{
+    display:flex;gap:10px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:6px;padding:12px 16px;margin-top:14px;font-size:13px;color:var(--paper-dim);
+  }
+  .methodbar b{color:var(--teal);}
+
+  .radar{margin-top:40px;}
+  .radar-head{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);}
+
+  .radar-head-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px;flex-wrap:wrap;position:relative;}
+  .info-toggle{
+    background:transparent;border:1px solid var(--line);color:var(--paper-dim);font-family:'JetBrains Mono',monospace;
+    font-size:11px;padding:5px 11px;border-radius:100px;cursor:pointer;white-space:nowrap;flex:none;
+  }
+  .info-toggle:hover{color:var(--gold);border-color:var(--gold-dim);}
+  .info-popover{
+    position:absolute;right:0;top:calc(100% + 8px);background:var(--panel-2);border:1px solid var(--line);border-radius:8px;
+    padding:12px 15px;width:min(320px,80vw);font-size:12.5px;line-height:1.55;color:var(--popover-text);box-shadow:0 8px 24px rgba(0,0,0,.4);
+    z-index:25;display:none;text-align:left;
+  }
+  .info-popover.show{display:block;}
+  .info-popover b{color:var(--teal);}
+  .radar-note{color:var(--paper-dim);font-size:13.5px;margin-bottom:12px;max-width:680px;}
+
+  table.radartable{width:100%;border-collapse:collapse;font-size:14.5px;}
+  table.radartable col.col-tool{width:150px;}
+  table.radartable col.col-stem{width:70px;}
+  table.radartable th{
+    font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.04em;
+    color:var(--paper-dim);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);
+  }
+  table.radartable td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--text-soft);}
+  table.radartable tr:last-child td{border-bottom:none;}
+  table.radartable a{color:var(--paper);font-weight:700;text-decoration:none;border-bottom:1px dotted var(--paper-dim);}
+  table.radartable a:hover{color:var(--gold);border-bottom-color:var(--gold);}
+  .stemcell{text-align:center;color:var(--teal);font-weight:700;font-size:16px;white-space:nowrap;}
+  .stemhead{text-align:center !important;}
+  .stemnote{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--paper-dim);font-weight:400;margin-top:2px;}
+
+  /* status table for CH.02 */
+  .statustable{width:100%;border-collapse:collapse;margin:16px 0 28px;font-size:14.5px;}
+  .statustable th{font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;color:var(--paper-dim);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);}
+  .statustable td{padding:11px 10px;border-bottom:1px solid var(--line);color:var(--text-soft);}
+  .statustable tr:last-child td{border-bottom:none;}
+  .statustable td.tool{font-weight:700;color:var(--paper);white-space:nowrap;}
+  .dotstatus{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;flex:none;}
+  .dotstatus.new{background:var(--new);}
+  .dotstatus.none{background:var(--none);}
+  .statustable .none-row td{color:var(--paper-dim);}
+  .statuscell{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+
+  .channel{margin-top:48px;}
+  .channel-head{display:flex;align-items:baseline;gap:14px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:12px;flex-wrap:wrap;}
+  .ch-num{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--gold-dim);border:1px solid var(--line);padding:3px 9px;border-radius:4px;}
+  .channel-head h2{font-family:'Nanum Myeongjo',Georgia,serif;font-weight:800;font-size:23px;margin:0;}
+  .channel-head .tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal);margin-left:auto;text-transform:uppercase;letter-spacing:.06em;}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:12px;}
+  .card.highlight{border-color:var(--new);}
+  .card.major{border-color:var(--gold);}
+  .card.urgent{border-color:var(--red);}
+  .card-legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 16px;font-size:12.5px;color:var(--paper-dim);}
+  .card-legend .swatch{display:inline-block;width:10px;height:10px;border-radius:3px;border:1.5px solid;margin-right:6px;vertical-align:-1px;}
+  .card h3{font-size:16.5px;font-weight:700;margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .card h3 .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none;}
+  .card h3 a{color:var(--paper);text-decoration:none;border-bottom:1px solid var(--gold-dim);}
+  .card h3 a:hover{color:var(--gold);}
+  .card h3 .rank{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--paper-dim);font-weight:400;}
+  .card p{margin:0 0 9px;color:var(--text-soft);font-size:14.5px;}
+  .card p:last-child{margin-bottom:0;}
+  .plain{background:var(--panel-2);border-radius:6px;padding:10px 14px;font-size:13.5px;color:var(--paper-dim);border-left:2px solid var(--teal);margin-top:9px;}
+  .plain b{color:var(--teal);font-weight:600;}
+  .plain.warn{border-left-color:var(--red);}
+  .plain.warn b{color:var(--red);}
+  .spec-list{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0;}
+  .spec{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--paper-dim);border:1px solid var(--line);padding:3px 8px;border-radius:5px;}
+  .source{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--paper-dim);margin-top:9px;word-break:break-all;}
+  .source a{color:var(--paper-dim);}
+
+  .dealtable{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px;}
+  .dealtable th{font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;color:var(--paper-dim);text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);}
+  .dealtable td{padding:9px 9px;border-bottom:1px solid var(--line);color:var(--text-soft);}
+  .dealtable tr:last-child td{border-bottom:none;}
+  .free{color:var(--teal);font-weight:600;}
+
+  .glossary{margin-top:48px;}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:13px 16px;margin-bottom:8px;}
+  summary{cursor:pointer;font-weight:600;font-size:14.5px;}
+  details p{margin:9px 0 2px;color:var(--text-soft);font-size:14px;}
+
+  footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);color:var(--paper-dim);font-size:13px;}
+  footer .note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px;}
+  footer .note b{color:var(--gold);}
+  a{color:var(--teal);}
+  .tabpanel{display:none;}
+  .tabpanel.active{display:block;}
+
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+
+  /* ---- mobile ---- */
+  @media (max-width:640px){
+    body{font-size:15.5px;}
+    .wrap{padding:0 16px 60px;}
+    h1{font-size:30px;}
+    .sub{font-size:14.5px;}
+    .eyebrow{font-size:10.5px;}
+    nav.topnav button{padding:7px 12px;font-size:11.5px;}
+    .badge{font-size:10.5px;padding:4px 9px;}
+    .channel-head h2{font-size:20px;}
+    .card{padding:15px 16px;}
+    .card h3{font-size:15px;}
+    table.radartable, .statustable, .dealtable{font-size:13px;}
+    table.radartable th, .statustable th, .dealtable th{font-size:10px;padding:7px 6px;}
+    table.radartable td, .statustable td, .dealtable td{padding:9px 6px;}
+    .meta-row{gap:8px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="topnav">
+    <button id="btn-tools" class="active" onclick="showTab('tools')">🎵 AI 음악 툴</button>
+    <button id="btn-plugins" onclick="showTab('plugins')">🎛️ 플러그인·가상악기</button>
+  </nav>
+
+  <header>
+    <div class="eyebrow">Composer's Weekly Signal</div>
+    <h1>AI 뮤직 <em>위클리</em></h1>
+    <div class="sub">게임/영상 음악 작곡가를 위한 AI 음악 툴 &amp; 플러그인 브리핑. 매주 갱신하고, <span class="nowrap">큰 소식이 있으면 즉시 갱신합니다.</span></div>
+    <div class="meta-row">
+      <span class="badge live">● 최신 갱신 · 2026년 8월 20일</span>
+      <span class="badge">예약 자동 갱신 · 매주 화요일 오전 9시</span>
+    </div>
+  </header>
+
+  <svg class="waveform" viewBox="0 0 880 30" preserveAspectRatio="none">
+    <path d="M0 15 L20 15 L26 5 L32 25 L38 10 L44 20 L50 15 L70 15 L76 3 L82 27 L88 8 L94 22 L100 15 L900 15" fill="none" stroke-width="1.5"/>
+  </svg>
+
+  <!-- ===================== TAB: AI MUSIC TOOLS ===================== -->
+  <div id="tab-tools" class="tabpanel active">
+
+    <section class="tldr">
+      <h2>이번 주 핵심 요약</h2>
+      <ul>
+        <li><b>수노</b>가 워너·BMG 라이선싱과 함께 <b>Studio 2.0</b>(MIDI 임포트, AI 챗바, 다운로드 상한 예외)을 출시했지만, 같은 주 음악 퍼블리셔 <b>Round Hill Music</b>이 수노와 Anthropic을 상대로 최대 <b>10억 달러 규모의 저작권 소송</b>을 새로 제기했습니다 — 독일 GEMA 패소에 이은 또 다른 법적 리스크입니다.</li>
+        <li><b>Stable Audio 3.0</b>이 macOS용 <b>VST3/AU DAW 플러그인</b>(얼리 베타)을 공개해, 로직 프로·에이블톤 라이브 안에서 직접 곡 생성이 가능해졌습니다.</li>
+        <li><b>MiniMax</b>가 오픈 웨이트 음악 모델 <b>"Music 3.0"</b>을 공개하며 Hailuo Music의 최대 생성 길이(약 5분)가 사실상 확인됐습니다 — 단 학습 데이터 라이선스 여부는 여전히 확인 안 됨입니다.</li>
+        <li>텍스트 프롬프트로 편집 가능한 멀티트랙 MIDI 루프를 뽑아주는 <b>Beat Shaper</b>가 레이더에 신규 편입했습니다.</li>
+        <li>협업형 브라우저 음악 스튜디오 <b>Riffle</b>이 정식 오픈했고, <b>Treblo</b> 생성곡의 빌보드 진입 논란, <b>Sony Music</b>의 Udio 2차 소송(지난 호 반영)은 계속 진행 중입니다.</li>
+        <li>이번 주 레이더 전체 점검 결과, 위 항목 외 나머지 툴은 <b>주목할 만한 새 소식이 없었습니다</b> — 상세는 CH.02 점검표 참고.</li>
+      </ul>
+      <div class="methodbar">
+        <span>🛡️</span>
+        <div><b>완전성 체크</b> — 매번 아래 "AI 음악 툴 레이더"에 있는 모든 툴을 하나하나 확인합니다. 대화에서 언급되지 않은 툴이라도 업데이트가 있으면 반드시 싣고, 없으면 "특이사항 없음"으로 명시해 빠짐없이 점검했다는 걸 표시합니다.</div>
+      </div>
+    </section>
+
+    <div class="radar">
+      <div class="radar-head-row">
+        <span class="radar-head">AI 음악 툴 레이더</span>
+        <button class="info-toggle" onclick="toggleInfo(this)">ⓘ 보는 법</button>
+        <div class="info-popover"><b>고정 목록이 아닙니다</b> — 아래는 "현재까지 확인된" 목록일 뿐, 정해진 개수를 추적하는 게 아닙니다. 매번 새로 등장한 툴이 있는지 찾아보고 편입시키며, 서비스가 종료되거나 다른 서비스에 흡수된 툴은 표시하거나 목록에서 제외합니다. 툴 이름을 클릭하면 공식 사이트로 이동합니다.</div>
+      </div>
+      <div class="tablewrap">
+      <table class="radartable">
+        <colgroup><col class="col-tool"><col class="col-stem"><col></colgroup>
+        <tr><th>툴</th><th class="stemhead">스템</th><th>설명</th></tr>
+        <tr><td><a href="https://suno.com" target="_blank" rel="noopener">Suno</a></td><td class="stemcell">✓</td><td>v5.5, 완성곡 생성 시장 1위. 워너·BMG 라이선스 체결, 워터마킹·다운로드 상한제(9월 시행) 예정. <b>Studio 2.0</b>(MIDI 임포트·AI 챗바, Premier 전용)은 다운로드 상한 예외</td></tr>
+        <tr><td><a href="https://udio.com" target="_blank" rel="noopener">Udio</a></td><td class="stemcell">✓<span class="stemnote">(현재 중단)</span></td><td>v4, UMG 라이선스 합의 — <b>단, 합의 조건으로 전 플랜 다운로드(스템 포함) 현재 비활성화</b></td></tr>
+        <tr><td><a href="https://treblo.com" target="_blank" rel="noopener">Treblo</a></td><td class="stemcell">—</td><td>옛 이름 Sonauto. 무제한 무료, 보컬·인스트루멘탈 모두 지원</td></tr>
+        <tr><td><a href="https://flowmusic.google" target="_blank" rel="noopener">Google Flow Music</a></td><td class="stemcell">✓</td><td>Lyria 3.5 기반, 보컬 표현력·BPM 컨트롤 강화 + 전곡 스템 내보내기·뮤직비디오까지 한 워크스페이스</td></tr>
+        <tr><td><a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs Music</a></td><td class="stemcell">—</td><td>v2, 완전 라이선스 학습, 상업적 사용 리스크 가장 낮음</td></tr>
+        <tr><td><a href="https://stableaudio.com" target="_blank" rel="noopener">Stable Audio 3.0</a></td><td class="stemcell">—</td><td>오픈 웨이트 일부 공개 — 오프라인 실행 가능, 최대 6분20초. macOS용 VST3/AU DAW 플러그인 얼리 베타 신규 공개</td></tr>
+        <tr><td><a href="https://www.aiva.ai" target="_blank" rel="noopener">AIVA</a></td><td class="stemcell">✓</td><td>오케스트럴·영화음악, MIDI·악보 편집·스템 다운로드 지원, 게임 스코어링 베테랑</td></tr>
+        <tr><td><a href="https://mubert.com" target="_blank" rel="noopener">Mubert</a></td><td class="stemcell">—</td><td>반복 재생용 배경음악 루프·API 특화, 게임 엔진 실시간 연동</td></tr>
+        <tr><td>Soundraw</td><td class="stemcell">—</td><td>영상 길이·전개에 맞춰 배경음악을 조립하는 실무형 툴</td></tr>
+        <tr><td><a href="https://www.landr.com" target="_blank" rel="noopener">LANDR</a></td><td class="stemcell">✓<span class="stemnote">(분리 아닌 생성)</span></td><td>작곡 툴 아님 — AI 마스터링 + Reason Studios 인수 후 Blueprints(작곡 보조)·Layers(스템 생성) 확장, 2014년부터 검증</td></tr>
+        <tr><td><a href="https://www.bandlab.com" target="_blank" rel="noopener">BandLab</a></td><td class="stemcell">✓</td><td>SongStarter(아이디어)·Splitter(스템 분리) 내장, 커뮤니티·배포. 완전 라이선스 스튜디오 Aiode를 자회사로 인수</td></tr>
+        <tr><td><a href="https://aiode.com" target="_blank" rel="noopener">Aiode</a></td><td class="stemcell">✓</td><td>텍스트→곡이 아닌 오디오투오디오 방식 — 세션 뮤지션 라이선스로 학습된 "가상 연주자"가 파트별로 연주, BandLab 자회사</td></tr>
+        <tr><td><a href="https://hailuo.ai" target="_blank" rel="noopener">Hailuo Music(MiniMax)</a></td><td class="stemcell">—</td><td>영상 생성으로 유명한 MiniMax의 음악 기능. 오픈 웨이트 버전 "Music 3.0" 기준 최대 길이 약 5분으로 확인됨. 학습 데이터 라이선스 여부는 여전히 확인 안 됨</td></tr>
+        <tr><td><a href="https://www.riffle.studio" target="_blank" rel="noopener">Riffle</a></td><td class="stemcell">—</td><td>프롬프트 완성곡 방식이 아닌 실시간 협업형 브라우저 음악 스튜디오, AI "수 셰프"가 소재 탐색·변형을 보조. 무료</td></tr>
+        <tr><td><a href="https://www.beatshaper.ai" target="_blank" rel="noopener">Beat Shaper</a></td><td class="stemcell">—</td><td>텍스트 프롬프트→브라우저에서 편집 가능한 멀티트랙 MIDI 루프(드럼·베이스·신스) 생성, Ableton Live 등으로 내보내기. 학습 데이터 세부사항 확인 안 됨</td></tr>
+      </table>
+      </div>
+    </div>
+
+    <!-- CH.01 Proactive picks -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.01</span>
+        <h2>제가 먼저 찾아서 알려드리는 소식</h2>
+        <span class="tag">선별 추천</span>
+      </div>
+      <div class="radar-note" style="margin-bottom:14px;">요청 여부와 상관없이, 신뢰도 있는 툴이나 놓치면 아쉬운 변화를 매번 먼저 짚습니다. 신뢰도 판단 기준: ①공식 발표/업데이트 로그로 확인 ②음반사·스튜디오와의 정식 라이선스·파트너십 ③실제 작곡가들 사이의 검증된 이력.</div>
+
+      <div class="card major">
+        <h3><span class="dot"></span><a href="https://www.forbes.com/sites/cathyolson/2026/08/12/ai-music-generator-suno-inks-latest-music-label-licensing-deal/" target="_blank" rel="noopener">Suno</a>, BMG 라이선싱 계약 + Studio 2.0 출시 — 다운로드 상한 예외 있는 새 작업 공간</h3>
+        <p>2026년 8월 12일, 수노가 <b>BMG</b>와 라이선싱 계약을 체결했습니다. BMG 레코딩 저작물 및 과거 무단 학습 사용분을 포괄하는 계약으로, 참여를 원하는 BMG 소속 아티스트·작곡가는 opt-in 방식으로 참여해 권리 보호와 경제적 조건을 보장받습니다(수노가 BMG에 지급하는 금액은 비공개). 워너뮤직(2025년 11월) 이후 두 번째 메이저 음반사 라이선싱입니다. 이어 8월 13일에는 <b>Studio 2.0</b>을 출시했습니다 — MIDI 임포트·녹음·편집(MIDI 클립을 새 오디오 생성의 프롬프트로 쓸 수 있음), 베타 단계 AI 챗바(대화로 악기·보컬 만들기, 플러그인 빌더), 고급 스템 분리, 새 이펙트·오토메이션이 추가됐고, <b>Premier($24~30/월) 구독자 전용</b>입니다. Studio 2.0에서 내보내는 32비트/48kHz 멀티트랙·스템은 9월 3일 시행되는 다운로드 상한(무료 7곡·Pro 월 20곡·Premier 월 60곡)에서 완전히 예외입니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 수노가 "완전 라이선스" 모델로 넘어가는 흐름이 계속되고 있다는 신호예요. Studio 2.0은 완성된 곡을 DAW처럼 다듬는 유료 전용 작업 공간이라, 일반 Create 화면에서 곡을 가볍게 뽑아 쓰시는 분과는 큰 관계가 없을 수 있습니다.</div>
+        <div class="source">출처: <a href="https://www.forbes.com/sites/cathyolson/2026/08/12/ai-music-generator-suno-inks-latest-music-label-licensing-deal/" target="_blank" rel="noopener">Forbes</a> (2026.08.12), <a href="https://www.musicbusinessworldwide.com/suno-launches-studio-2-0-with-midi-support/" target="_blank" rel="noopener">Music Business Worldwide</a> (2026.08.13)</div>
+      </div>
+
+      <div class="card urgent">
+        <h3><span class="dot"></span>⚠️ 음악 퍼블리셔 Round Hill Music, Suno·Anthropic 상대로 최대 10억 달러 소송 제기</h3>
+        <p>독립 음악 퍼블리셔 <b>Round Hill Music</b>이 2026년 8월 17일 캘리포니아북부연방지법에 Suno와 Anthropic을 상대로 각각 별도의 저작권 침해 소송을 제기했습니다. 최소 500곡(제임스 브라운, 킨크스 "Lola", 다이오 "Holy Diver", 구구 돌스 "Iris", 보니 타일러 "Total Eclipse of the Heart" 등) 이상을 무단 학습에 썼다고 주장하며, 향후 1만곡 이상으로 청구를 확대할 수 있다고 밝혔습니다. Anthropic에는 Claude 챗봇 학습에 가사를 무단 사용했다는 별도 소송이 제기됐습니다. Round Hill CEO Josh Gruss는 합의 없이 재판까지 갈 계획이라고 밝혔습니다.</p>
+        <div class="plain warn"><b>왜 중요한가</b> — 같은 주 BMG와 라이선싱 계약을 발표한 수노가, 곧바로 다른 퍼블리셔로부터 최대 10억 달러 규모 소송을 당한 셈이에요. 독일 GEMA 패소(아래)에 이어 나온 소식이라, 수노를 둘러싼 저작권 리스크는 이번 주에도 줄지 않고 오히려 늘었습니다.</div>
+        <div class="source">출처: <a href="https://www.musicbusinessworldwide.com/round-hill-sues-suno-and-anthropic-for-up-to-1bn-apiece-it-isnt-looking-to-settle/" target="_blank" rel="noopener">Music Business Worldwide</a>, <a href="https://www.hollywoodreporter.com/music/music-industry-news/round-hill-files-lawsuits-against-suno-anthropic-1236675713/" target="_blank" rel="noopener">Hollywood Reporter</a> (2026.08.17)</div>
+      </div>
+
+      <div class="card urgent">
+        <h3><span class="dot"></span>⚠️ Suno, 독일 GEMA 소송 패소 — 학습·아웃풋 모두 저작권 침해 인정</h3>
+        <p>2026년 7월 31일, 뮌헨지방법원(Landgericht München I)이 독일 음악저작권협회 <b>GEMA</b>가 수노를 상대로 낸 소송에서 GEMA 승소 판결을 내렸습니다(사건번호 42 O 763/25). 법원은 6개 악곡(아템로스 두르히 디 나흐트, 대디 쿨, 라스푸틴 등)에 대해 ①미국 내 학습을 위한 복제 ②독일 내 모델 기억(memorisation)을 통한 복제 ③모델 제공을 통한 공중송신 ④아웃풋을 통한 복제·공중송신, 이렇게 4가지 행위 모두를 침해로 인정했습니다. 수노 측이 "학습에는 라이선스가 필요 없다"는 취지로 편 항변은 기각됐고, 법원은 침해 중단과 이용 규모 정보 공개, 손해배상을 명령했습니다.</p>
+        <div class="plain warn"><b>왜 중요한가</b> — 이 판결의 핵심은 미국에서 이뤄진 학습 행위라도, 결과물이 독일 이용자에게 서비스되는 이상 독일 법원이 재판 관할권을 주장할 수 있다고 인정한 점입니다(다만 학습 행위 자체의 위법성은 미국법으로 판단됐고, 독일 내 기억·모델 제공·아웃풋 행위만 독일법 위반으로 인정됐습니다). AI 학습 장소와 무관하게 EU 이용자에게 서비스하는 이상 EU 저작권법 리스크에 노출될 수 있다는 뜻이라, 유럽 배급을 고려하는 상업 프로젝트라면 계속 지켜볼 필요가 있는 판례입니다.</div>
+        <div class="source">출처: <a href="https://www.twobirds.com/en/insights/2026/germany/munich-district-court-rules-on-ai-generated-music-gema-v-suno" target="_blank" rel="noopener">Bird & Bird 법률 분석</a> (2026.07.31 판결)</div>
+      </div>
+
+      <div class="card highlight">
+        <h3><span class="dot"></span><a href="https://www.riffle.studio" target="_blank" rel="noopener">Riffle</a> <span class="rank">— 신규 편입</span> · 프롬프트 아닌 실시간 협업형 음악 스튜디오 정식 오픈</h3>
+        <p>3개월간 7,000명 규모 얼리액세스를 거친 브라우저 기반 "멀티플레이어 음악 스튜디오" Riffle이 2026년 8월 12일 누구나 쓸 수 있게 정식 오픈했습니다. 캔버스 화면 위에서 여러 명이 실시간으로 함께 편집하고, "수 셰프(sous-chef)"라 부르는 AI 보조가 소재·레퍼런스를 찾아주거나 소재를 변형해주되 창작 결정은 전적으로 사람이 내리는 방식입니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — Suno·Udio처럼 "프롬프트 한 방으로 완성곡"이 아니라, 여러 사람이 구글 독스처럼 같은 프로젝트를 실시간으로 같이 만지는 방식에 AI가 소재 탐색을 거들어주는 느낌이에요. 팀 작업이 많은 게임 스튜디오 환경에 참고할 만합니다. 무료로 보드를 만들고 협업·공유할 수 있습니다.</div>
+        <div class="source">출처: <a href="https://musically.com/2026/08/12/startup-riffle-launches-its-multiplayer-music-studio-web-app/" target="_blank" rel="noopener">Music Ally</a> (2026.08.12)</div>
+      </div>
+
+      <div class="card highlight">
+        <h3><span class="dot"></span><a href="https://www.beatshaper.ai" target="_blank" rel="noopener">Beat Shaper</a> <span class="rank">— 신규 편입</span> · 정식 라이선스 데이터로 학습한 텍스트→MIDI 루프 생성기</h3>
+        <p>오스트리아에서 만들어진 Beat Shaper는 텍스트 프롬프트나 슬라이더 컨트롤로 드럼·베이스·신스가 포함된 멀티트랙 <b>MIDI 루프</b>를 뽑아주고, 브라우저에서 노트 단위로 편집한 뒤 Ableton Live·Logic Pro·FL Studio 등으로 내보낼 수 있습니다.</p>
+        <div class="spec-list">
+          <span class="spec">개발사: Beat Shaper(오스트리아)</span>
+          <span class="spec">출력: MIDI 루프(편집 가능)</span>
+          <span class="spec">내보내기: Ableton Live 등</span>
+        </div>
+        <div class="plain"><b>쉽게 말하면</b> — 완성곡을 뽑는 툴이 아니라 "MIDI 아이디어 스케치"를 빠르게 뽑아주는 툴이에요. 개발사가 커스텀 라이선스 데이터셋으로 학습했다고 밝힌 점이 특징이지만, 정확히 어떤 데이터인지는 공식 사이트에 구체적으로 명시돼 있지 않아 "확인 안 됨"으로 남겨둡니다. 초기 단계 툴이라 서비스 안정성도 지켜볼 필요가 있습니다.</div>
+        <div class="source">출처: <a href="https://www.beatshaper.ai" target="_blank" rel="noopener">Beat Shaper 공식 사이트</a></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://www.digitalmusicnews.com/2026/08/04/rapper-fenix-flexin-song-ai-generated-controversy/" target="_blank" rel="noopener">Treblo</a>로 만든 곡이 빌보드 핫100 진입 — 판별 논란 + 자체 탐지기 공개</h3>
+        <p>래퍼 Fenix Flexin 명의의 "Rubberz"가 빌보드 핫100 58위까지 오른 뒤, Treblo(옛 Sonauto, 곡 발표 이틀 전 리브랜딩)로 생성된 곡이라는 정황이 제기돼 논란이 됐습니다(본인은 부인). 이와 별개로 Treblo는 자사 트랙 판별용 탐지 도구 "Was This Made With Treblo?"를 공개했고, 이 곡을 매우 높은 확률로 자사 생성물로 판정했습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — AI로 만든 곡이 실제 대중음악 차트에 오를 만큼 품질이 좋아졌다는 걸 보여주는 사례예요. 동시에 "이 곡이 AI로 만들어졌는지" 판별하는 기술도 함께 발전하고 있다는 점도 참고하세요.</div>
+        <div class="source">출처: <a href="https://www.digitalmusicnews.com/2026/08/04/rapper-fenix-flexin-song-ai-generated-controversy/" target="_blank" rel="noopener">Digital Music News</a> (2026.08.04)</div>
+      </div>
+    </div>
+
+    <!-- CH.02 status check + updates -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.02</span>
+        <h2>이번 주 업데이트 현황</h2>
+        <span class="tag">전수 점검</span>
+      </div>
+
+      <div class="tablewrap">
+      <table class="statustable">
+        <tr><th>툴</th><th>이번 주 상태</th></tr>
+        <tr><td class="tool">Suno</td><td><span class="statuscell"><span class="dotstatus new"></span>BMG 라이선싱 계약 + Studio 2.0 출시, Round Hill Music 소송(최대 $10억) 신규 제기, V6 여전히 미출시</span></td></tr>
+        <tr class="none-row"><td class="tool">Udio</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음(지난주 반영한 Sony 2차 소송 이후 추가 소식 없음, 다운로드 중단 지속)</span></td></tr>
+        <tr class="none-row"><td class="tool">Treblo</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음(지난주 반영한 빌보드 진입 논란 이후 추가 소식 없음)</span></td></tr>
+        <tr class="none-row"><td class="tool">Google Flow Music</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음(지난주 반영한 Lyria 3.5 이후 추가 소식 없음)</span></td></tr>
+        <tr class="none-row"><td class="tool">ElevenLabs Music</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr><td class="tool">Stable Audio 3.0</td><td><span class="statuscell"><span class="dotstatus new"></span>macOS용 VST3/AU DAW 플러그인 얼리 베타 + 웹앱 멀티트랙 믹싱 기능 공개</span></td></tr>
+        <tr class="none-row"><td class="tool">AIVA</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr class="none-row"><td class="tool">Mubert</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr class="none-row"><td class="tool">Soundraw</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr class="none-row"><td class="tool">LANDR</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr class="none-row"><td class="tool">BandLab</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr class="none-row"><td class="tool">Aiode</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음(가격 페이지 재확인 — 정상 작동)</span></td></tr>
+        <tr><td class="tool">Hailuo Music(MiniMax)</td><td><span class="statuscell"><span class="dotstatus new"></span>MiniMax가 오픈 웨이트 "Music 3.0" 공개, 최대 길이(약 5분) 사실상 확인됨</span></td></tr>
+        <tr class="none-row"><td class="tool">Riffle</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음(지난주 정식 오픈 이후 추가 소식 없음)</span></td></tr>
+        <tr><td class="tool">Beat Shaper</td><td><span class="statuscell"><span class="dotstatus new"></span>신규 편입(텍스트→편집 가능 MIDI 루프 생성기)</span></td></tr>
+      </table>
+      </div>
+      <div class="radar-note" style="margin:-8px 0 20px;">"신규 편입/정정" 항목은 아래 카드에서 자세히 설명합니다. "특이사항 없음"은 이번 주 확인했지만 새 소식이 없었다는 뜻입니다.</div>
+
+      <div class="card-legend">
+        <span><span class="swatch" style="border-color:var(--gold);"></span>이번 주 주요 소식</span>
+        <span><span class="swatch" style="border-color:var(--new);"></span>레이더 신규 편입 툴</span>
+        <span><span class="swatch" style="border-color:var(--red);"></span>긴급·주의가 필요한 소식</span>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://suno.com" target="_blank" rel="noopener">Suno</a> <span class="rank">— 시장 1위</span> · 다운로드 상한제(9/3 시행)·"V6" 여전히 미출시 — 변동 없음</h3>
+        <p>지난주 확정된 <b>다운로드 상한제</b>(무료 7곡·Pro 월 20곡·Premier 월 60곡, Suno Studio 결과물은 예외)는 이번 주도 그대로 9월 3일 시행을 앞두고 있습니다. 커뮤니티가 기대해온 차세대 모델 "V6"도 이번 주까지 공식 출시되지 않았습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 지난주 안내드린 다운로드 한도·V6 미출시 상황은 이번 주도 그대로예요. 이번 주 새 소식은 BMG 라이선싱 계약과 독일 GEMA 소송 패소(CH.01 참고)입니다.</div>
+        <div class="source">출처: <a href="https://www.digitalmusicnews.com/2026/08/10/suno-limiting-downloads-ai-slop/" target="_blank" rel="noopener">Digital Music News</a> (2026.08.10), <a href="https://jackrighteous.com/en-us/blogs/guides-using-suno-ai-music-creation/suno-next-music-industry-model-confirmed-so-far" target="_blank" rel="noopener">Jack Righteous</a>(2026.08.17 갱신 확인) 기준</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://www.musicbusinessworldwide.com/sony-music-files-new-lawsuit-against-ai-platform-udio-asserting-over-30000-sound-recordings-a-judge-barred-it-from-adding-to-its-original-case/" target="_blank" rel="noopener">Udio</a> — Sony Music, 3만여 곡 규모 2차 소송 제기</h3>
+        <p>소니뮤직이 2026년 7월 20일 뉴욕남부연방지법에 우디오를 상대로 3만117곡에 대한 <b>2차 소송</b>을 제기했습니다. 원래 2024년 6월 제기한 1차 소송에 이 곡들을 추가하려 했으나 6월 29일 법원이 거부하자, 별도 소송으로 다시 낸 것입니다. 곡당 최대 $15만의 법정배상금과 보호조치 우회 행위당 최대 $2,500를 청구하고 있으며, 유튜브에서 스트림리핑 방식으로 음원을 수집했다고 주장합니다. 다운로드 전면 중단 상태는 이번 주도 유지 중입니다.</p>
+        <div class="plain warn"><b>왜 중요한가</b> — 우디오를 상대로 한 소송이 하나가 아니라 여럿(소니 1·2차 소송, Woulard 집단소송) 겹쳐 있다는 뜻이라, 다운로드 재개 시점은 여전히 불투명합니다.</div>
+        <div class="source">출처: <a href="https://www.musicbusinessworldwide.com/sony-music-files-new-lawsuit-against-ai-platform-udio-asserting-over-30000-sound-recordings-a-judge-barred-it-from-adding-to-its-original-case/" target="_blank" rel="noopener">Music Business Worldwide</a> (2026.07.20)</div>
+      </div>
+
+      <div class="card major">
+        <h3><span class="dot"></span><a href="https://stableaudio.com" target="_blank" rel="noopener">Stable Audio 3.0</a> — macOS DAW 플러그인(얼리 베타) + 웹앱 멀티트랙 믹싱 공개</h3>
+        <p>2026년 8월 18일 Stability AI가 공식 블로그를 통해 두 가지 새 작업 방식을 공개했습니다. ① <b>DAW 플러그인</b>: macOS용 AU/VST3 포맷(Apple Silicon·Intel 모두 지원), 로직 프로·에이블톤 라이브에서 트랙 안에 바로 생성하고 세션 템포에 동기화, 최대 6분 길이, 여러 테이크를 비교 저장. ② <b>웹앱 개선</b>: 텍스트로 재수정(refinement), 오디오투오디오 변환, 레벨·팬·뮤트·솔로가 있는 멀티트랙 믹싱, 트랙별·마스터 이펙트, 내보내기. 두 기능 모두 얼리 베타 단계입니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 지금까지는 별도 웹사이트에서 곡을 뽑아 DAW로 옮겨와야 했다면, 이제는 로직·에이블톤 안에서 바로 생성 버튼을 눌러 트랙 템포에 맞는 소스를 만들 수 있게 될 예정이에요(아직 베타라 불안정할 수 있음). 라이선스 학습 데이터라 상업적 사용에도 안전한 편입니다.</div>
+        <div class="source">출처: <a href="https://stability.ai/news-updates/sharing-a-new-way-to-work-with-stable-audio" target="_blank" rel="noopener">Stability AI 공식 블로그</a> (2026.08.18)</div>
+      </div>
+
+      <div class="card major">
+        <h3><span class="dot"></span><a href="https://hailuo.ai" target="_blank" rel="noopener">Hailuo Music</a>(MiniMax) — 오픈 웨이트 "Music 3.0" 공개, 최대 길이 논란 사실상 해소</h3>
+        <p>MiniMax가 2026년 8월 13일 오픈 웨이트 음악 생성 모델 <b>MiniMax-Music3</b>을 Hugging Face·GitHub에 가중치·추론 코드와 함께 공개했습니다. 8B 규모 LLM(Qwen3-8B 기반)과 0.6B 보조 LLM, 2.4B 규모 flow-matching 합성 모듈을 결합한 구조로, 가사와 구조 정보(스타일·보컬·편곡 진행 등)를 입력하면 보컬+반주가 결합된 완성곡을 32kHz 16비트 스테레오로 최대 5분까지 한 번에 생성합니다. 커머셜 라이선스로 공개돼 있어(연매출 2천만 달러 초과 시 별도 계약 필요), 지난주까지 자료마다 엇갈렸던 "최대 생성 길이"가 이 오픈 웨이트 버전 기준으로는 5분으로 확인됐습니다.</p>
+        <div class="plain warn"><b>여전히 확인 안 됨</b> — 최대 길이는 확인됐지만, 학습에 쓰인 원곡 데이터가 라이선스된 것인지 여부는 이번 공개로도 명시되지 않았습니다. 오픈 웨이트라 로컬 실행이 가능하다는 장점은 있지만, 상업 프로젝트에 쓰기 전엔 이 부분을 계속 확인 안 됨으로 남겨둡니다.</div>
+        <div class="source">출처: <a href="https://www.marktechpost.com/2026/08/17/minimax-releases-minimax-music3/" target="_blank" rel="noopener">MarkTechPost</a> (2026.08.17)</div>
+      </div>
+    </div>
+
+    <!-- CH.03 Game-focused -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.03</span>
+        <h2>게임 BGM에 실무적으로 강한 툴</h2>
+        <span class="tag">BGM 특화</span>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://stableaudio.com" target="_blank" rel="noopener">Stable Audio 3.0</a> — 오프라인 실행 가능한 오픈 웨이트 + 이번 주 DAW 플러그인 신규 공개</h3>
+        <p>일부 모델의 가중치(오픈 웨이트)가 공개되어 있어 인터넷 없이 로컬 PC에서 돌릴 수 있습니다. 최대 6분 20초 길이 생성이 가능하며, 라이선스 학습 데이터를 사용해 상업적 사용 리스크가 낮은 편입니다. 이번 주(8/18) macOS용 VST3/AU 플러그인이 얼리 베타로 공개돼, 로직 프로·에이블톤 라이브 안에서 세션 템포에 맞춰 바로 생성할 수 있게 됐습니다(자세한 내용은 CH.02 참고).</p>
+        <div class="plain"><b>쉽게 말하면</b> — 클라우드 없이 내 컴퓨터에서 직접 돌릴 수 있어, 인터넷 연결이나 구독료 걱정 없이 계속 실험할 수 있어요. 다만 설치 과정이 기술적으로 조금 까다로울 수 있습니다.</div>
+        <div class="source">출처: <a href="https://agentiveaiagents.com/ai-music-tools-updates-2026/" target="_blank" rel="noopener">agentiveaiagents.com AI 음악 툴 업데이트 리포트</a> (2026.07)</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://mubert.com/api" target="_blank" rel="noopener">Mubert</a> — API 연동으로 실시간 배경음악</h3>
+        <p>API 연동을 통해 초저지연(서브초 단위) 실시간 스트리밍으로 게임 엔진 안에서 배경음악을 생성·교체할 수 있습니다. 팀에 프로그래머가 있다면 "상황별 자동 작곡" 실험을 해볼 수 있어요.</p>
+        <div class="source">출처: <a href="https://mubert.com/api" target="_blank" rel="noopener">Mubert API 공식 페이지</a> (2026)</div>
+      </div>
+    </div>
+
+    <!-- CH.04 Verified channels -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.04</span>
+        <h2>검증된 공식 채널</h2>
+        <span class="tag">유튜브</span>
+      </div>
+      <div class="radar-note" style="margin-bottom:14px;">영상·음성 내용을 직접 보고 판단하는 기능은 없어서, 개별 영상을 골라 추천하진 않습니다. 대신 각 툴의 공식 사이트 자체에 걸려 있는 유튜브 링크만 확인해서 소개합니다(검색으로 찾은 채널이 아니라, 공식 사이트 footer·소셜 링크에서 직접 확인한 것만).</div>
+      <div class="spec-list">
+        <span class="spec"><a href="https://www.youtube.com/channel/UCykVChITx5kqBoGkzfz8iZg" target="_blank" rel="noopener">AIVA</a></span>
+        <span class="spec"><a href="https://www.youtube.com/@elevenlabs" target="_blank" rel="noopener">ElevenLabs</a></span>
+        <span class="spec"><a href="https://www.youtube.com/channel/UCsO0m6BezJqB7dQCIazvTfQ" target="_blank" rel="noopener">BandLab</a></span>
+        <span class="spec"><a href="https://www.youtube.com/channel/UCoYkWZ08y9HVu0KDpdxF8MA" target="_blank" rel="noopener">LANDR</a></span>
+        <span class="spec"><a href="https://www.youtube.com/@Mubert" target="_blank" rel="noopener">Mubert</a></span>
+      </div>
+      <div class="source">확인 방법: 각 공식 사이트에서 직접 확인 (2026.08.12) — Udio·Treblo·Stable Audio는 공식 사이트에 유튜브 링크 자체가 없어 제외</div>
+    </div>
+
+    <div class="glossary">
+      <div class="channel-head" style="border-bottom:none;margin-bottom:12px;">
+        <span class="ch-num">REF</span>
+        <h2 style="font-size:20px;">이번 호 용어 정리</h2>
+      </div>
+      <details>
+        <summary>오픈 웨이트(Open Weights) 모델이란?</summary>
+        <p>AI 모델의 "학습된 뇌"에 해당하는 데이터(가중치)를 공개해서, 인터넷 연결 없이 내 컴퓨터에서 직접 돌릴 수 있게 만든 버전이에요.</p>
+      </details>
+      <details>
+        <summary>스템(Stems)이란?</summary>
+        <p>완성된 한 곡을 보컬, 드럼, 베이스, 화음 등 악기별 트랙으로 따로 분리해서 받는 것을 말해요.</p>
+      </details>
+      <details>
+        <summary>라이선스(License) 계약이란?</summary>
+        <p>AI 회사가 학습에 쓴 원곡의 저작권자에게 정식으로 사용료를 지불하기로 한 계약이에요. 이게 있으면 상업적 사용 시 법적 분쟁 위험이 낮아집니다.</p>
+      </details>
+      <details>
+        <summary>워터마킹(Watermarking)이란?</summary>
+        <p>사람 귀에는 안 들리지만 프로그램은 인식할 수 있는 "표식"을 오디오 파일 안에 숨겨 넣는 기술이에요.</p>
+      </details>
+    </div>
+  </div>
+
+  <!-- ===================== TAB: PLUGINS ===================== -->
+  <div id="tab-plugins" class="tabpanel">
+
+    <section class="tldr">
+      <h2>이번 주 핵심 요약</h2>
+      <ul>
+        <li><b>Sweet Audio Scintillate</b>가 KVR Developer Challenge 2026 우승작으로 선정되며 무료 스펙트럴 리버브로 공개됐습니다.</li>
+        <li>무료 오픈소스 샘플러 엔진 <b>FrozenPlain Floe</b>가 2.0으로 업데이트되며 그래뉼러 합성·템포싱크 아르페지에이터가 새로 추가됐습니다.</li>
+        <li>영화·게임 스코어링용 텍스처/앰비언스 악기 <b>SonuScore The Sculpture</b>가 출시됐습니다.</li>
+        <li>게임 오디오용 컨볼루션 리버브 <b>Plea Tech Worldverb</b>가 Windows용으로 1,000개 한정 무료 배포 중이며, <b>Delos DSP</b>의 보컬 채널스트립·다이내믹 EQ 2종이 완전 무료로 풀렸습니다.</li>
+        <li>지난주 소개한 <b>fedDSP RAIJU</b>·<b>Bjango Buckets And Decay</b> 응모는 오늘(8/20)이 마감입니다 — 자세한 내용은 CH.02 참고.</li>
+      </ul>
+      <div class="methodbar">
+        <span>🛡️</span>
+        <div><b>완전성 체크</b> — KVR Audio, MusicTech, Bedroom Producers Blog, Plugin Boutique 등 주요 플러그인 뉴스·딜 소스를 매번 훑어서, 요청받은 브랜드가 아니어도 눈에 띄는 소식은 모두 싣습니다.</div>
+      </div>
+    </section>
+
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.01</span>
+        <h2>신제품 &amp; 업데이트</h2>
+        <span class="tag">릴리즈</span>
+      </div>
+
+      <div class="card major">
+        <h3><span class="dot"></span><a href="https://bedroomproducersblog.com/2026/08/17/sweet-audio-scintillate/" target="_blank" rel="noopener">Sweet Audio Scintillate</a> — KVR Developer Challenge 2026 우승작, 무료 스펙트럴 리버브</h3>
+        <p>2026년 8월 17일 공개된 Scintillate는 KVR Developer Challenge 2026에서 우승한 스펙트럴 리버브 플러그인으로, Win/Mac 모두 무료로 받을 수 있습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 일반 리버브보다 주파수 대역별로 더 섬세하게 잔향을 조절할 수 있는 무료 리버브예요. 공모전 우승작이라 완성도를 기대할 만합니다.</div>
+        <div class="source">출처: <a href="https://bedroomproducersblog.com/2026/08/17/sweet-audio-scintillate/" target="_blank" rel="noopener">Bedroom Producers Blog</a> (2026.08.17)</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://musictech.com/news/gear/new-plugins-this-week/" target="_blank" rel="noopener">Prism Audio Catalyst</a> — 아날로그 질감 이펙트 10종 번들</h3>
+        <p>이번 주 MusicTech 신제품 플러그인 목록에 오른 이펙트로, 트랜지언트 쉐이핑·클리핑·비트크러싱·펄텍 스타일 EQ, SP-404·MPC 3000에서 영감받은 드라이브 모듈 등 아날로그 느낌의 이펙트 10종을 묶었습니다(정가 $67).</p>
+        <div class="plain"><b>쉽게 말하면</b> — 디지털로 만든 소리에 아날로그 장비 특유의 따뜻함·질감을 입히고 싶을 때 쓰는 유료 종합 이펙트 세트예요.</div>
+        <div class="source">출처: <a href="https://musictech.com/news/gear/new-plugins-this-week/" target="_blank" rel="noopener">MusicTech 주간 플러그인 리스트</a> (2026.08 셋째 주)</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://www.kvraudio.com/news/frozenplain-releases-floe-2-0---granular-synthesis-arpeggiators-and-a-redesigned-ui-for-the-free-open-source-plugin-68109" target="_blank" rel="noopener">FrozenPlain Floe 2.0</a> — 무료 오픈소스 샘플러에 그래뉼러 합성·아르페지에이터 추가</h3>
+        <p>무료 오픈소스 샘플러 엔진 Floe가 최대 규모 업데이트를 맞았습니다. 3개 레이어 모두에 그래뉼러 합성 기능이 추가돼 짧은 타격음을 늘어지는 지속음으로 변형할 수 있고, 레이어별 템포싱크 아르페지에이터(레이트·노트 길이·스텝 타이·휴머나이즈)도 새로 탑재됐습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 완전 무료인데도 유료 샘플러 못지않은 사운드 디자인 기능을 갖췄어요. 게임 효과음이나 앰비언스를 직접 만져서 변형하고 싶을 때 부담 없이 써볼 만합니다.</div>
+        <div class="source">출처: <a href="https://www.kvraudio.com/news/frozenplain-releases-floe-2-0---granular-synthesis-arpeggiators-and-a-redesigned-ui-for-the-free-open-source-plugin-68109" target="_blank" rel="noopener">KVR Audio</a> (2026.08)</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://www.kvraudio.com/news/sonuscore-releases-the-sculpture-sound-design-instrument-for-kontakt-player-68065" target="_blank" rel="noopener">SonuScore The Sculpture</a> — 영화·게임 스코어링용 텍스처 악기</h3>
+        <p>2026년 8월 13일 출시된 Kontakt Player용 사운드 디자인 악기로, 영화·게임 스코어링에 쓰는 텍스처·앰비언스 사운드를 만드는 데 특화됐습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 긴장감 있는 배경음이나 공간감 있는 앰비언스가 필요한 게임 씬에 바로 활용하기 좋은 악기예요.</div>
+        <div class="source">출처: <a href="https://www.kvraudio.com/news/sonuscore-releases-the-sculpture-sound-design-instrument-for-kontakt-player-68065" target="_blank" rel="noopener">KVR Audio</a> (2026.08.13)</div>
+      </div>
+    </div>
+
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.02</span>
+        <h2>이번 주 할인 &amp; 무료 배포</h2>
+        <span class="tag">특가</span>
+      </div>
+      <div class="card">
+        <div class="tablewrap">
+        <table class="dealtable">
+          <tr><th>제품</th><th>카테고리</th><th>내용</th></tr>
+          <tr><td><a href="https://bedroomproducersblog.com/2026/08/06/feddsp-raiju/" target="_blank" rel="noopener">fedDSP — RAIJU</a></td><td>새추레이터</td><td class="free">오늘(8/20) 마감 한시 무료(정가 £30)</td></tr>
+          <tr><td><a href="https://bedroomproducersblog.com/2026/08/11/giveaway-bjango-buckets-decay/" target="_blank" rel="noopener">Bjango — Buckets And Decay</a></td><td>딜레이·코러스·플랜저</td><td class="free">BPB 추첨 응모 오늘(8/20) 마감, 라이선스 5개 증정</td></tr>
+          <tr><td><a href="https://bedroomproducersblog.com/2026/07/28/boomer-hotel-nullify/" target="_blank" rel="noopener">Boomer Hotel — NULLIFY</a></td><td>코덱·널테스트 검사</td><td>쿠폰 BHPLUGINS2026 입력 시 8월 31일까지 무료(정가 $19)</td></tr>
+          <tr><td><a href="https://www.kvraudio.com/news/plea-tech-worldverb-convolution-reverb-for-windows---1-000-free-licenses-available-68133" target="_blank" rel="noopener">Plea Tech — Worldverb</a></td><td>컨볼루션 리버브(Win)</td><td class="free">선착순 1,000 라이선스 무료 — 게임 오디오 공간감에 적합</td></tr>
+          <tr><td><a href="https://www.kvraudio.com/news/delos-dsp-releases-vocal-labs---modular-vocal-channel-strip-plugin-and-delos-deq---8-band-dynamic-equalizer-plugin-free-vst3-and-au-68059" target="_blank" rel="noopener">Delos DSP — Vocal Labs &amp; DEQ</a></td><td>보컬 채널스트립·8밴드 다이내믹 EQ</td><td class="free">완전 무료(VST3/AU, 기간 제한 없음)</td></tr>
+          <tr><td><a href="https://www.kvraudio.com/news/carbonated-audio-releases-still---free-noise-suppressor-for-macos-vst3-au-and-aax-68118" target="_blank" rel="noopener">Carbonated Audio — Still</a></td><td>노이즈 서프레서(Mac)</td><td class="free">완전 무료(VST3/AU/AAX)</td></tr>
+          <tr><td><a href="https://www.kvraudio.com/news/alonso-sound-releases-19-year-anniversary-pack---free-until-august-31-68099" target="_blank" rel="noopener">Alonso Sound — 19주년 팩</a></td><td>이펙트 팩</td><td class="free">8월 31일까지 무료</td></tr>
+          <tr><td><a href="https://www.kvraudio.com/news/all-14-m-media-audio-plugins-for-99-normally-326---ends-aug-24-68043" target="_blank" rel="noopener">M Media — 전 제품 14종</a></td><td>번들</td><td>$99(정가 $326), 8월 24일까지</td></tr>
+          <tr><td><a href="https://www.kvraudio.com/news/soundiron-15-year-anniversary-sale---save-up-to-40-off-storewide-and-25-off-the-omega-bundle-68052" target="_blank" rel="noopener">Soundiron — 15주년 세일</a></td><td>가상악기 전반</td><td>스토어 전체 최대 40% 할인 및 Omega Bundle 25% 할인(별개 프로모션)</td></tr>
+        </table>
+        </div>
+        <div class="plain"><b>쉽게 말하면</b> — RAIJU와 Bjango 추첨은 오늘(8/20)이 마감이라 서두르셔야 해요. Worldverb·Delos DSP·Still은 게임/영상 작업에 바로 쓸 수 있는 무료 이펙트라 특히 챙겨볼 만합니다. NULLIFY·Alonso Sound는 8월 말까지, M Media 번들은 8/24까지 여유가 있습니다.</div>
+        <div class="source">출처: <a href="https://bedroomproducersblog.com/deals/" target="_blank" rel="noopener">Bedroom Producers Blog Deals</a>, <a href="https://www.kvraudio.com/" target="_blank" rel="noopener">KVR Audio</a> (2026.08.20 기준)</div>
+      </div>
+    </div>
+
+    <!-- CH.03 Verified videos/channels -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.03</span>
+        <h2>참고 영상 &amp; 채널</h2>
+        <span class="tag">유튜브</span>
+      </div>
+      <div class="radar-note" style="margin-bottom:14px;">영상·음성 내용을 직접 보고 판단하는 기능은 없어서, 이번 주 기사에 실제로 삽입돼 있던 영상과 공식 사이트에 걸린 채널만 소개합니다.</div>
+      <div class="card">
+        <h3><span class="dot"></span>Celebrating 30 Years of VST with free Steinberg Classics</h3>
+        <p>지난 호 CH.01의 스타인버그 Classic Collection 기사(Bedroom Producers Blog)에 실제로 삽입돼 있던 소개 영상입니다.</p>
+        <div class="source">채널: VST Instruments &amp; Plug-Ins · <a href="https://www.youtube.com/watch?v=myV2dbqmCxg" target="_blank" rel="noopener">영상 보기</a> (YouTube 공식 API로 제목·채널명 확인, 2026.08.12)</div>
+      </div>
+      <div class="spec-list">
+        <span class="spec"><a href="https://www.youtube.com/steinberg" target="_blank" rel="noopener">Steinberg 공식 채널</a></span>
+        <span class="spec"><a href="https://www.youtube.com/c/KVRAudioNews" target="_blank" rel="noopener">KVR Audio 공식 채널</a></span>
+      </div>
+    </div>
+
+    <div class="glossary">
+      <div class="channel-head" style="border-bottom:none;margin-bottom:12px;">
+        <span class="ch-num">REF</span>
+        <h2 style="font-size:20px;">이번 호 용어 정리</h2>
+      </div>
+      <details>
+        <summary>VST / AU / AAX란?</summary>
+        <p>모두 "플러그인 규격" 이름이에요. VST는 Windows·Mac 공용, AU는 Mac(로직 프로 등) 전용, AAX는 프로툴즈 전용입니다.</p>
+      </details>
+      <details>
+        <summary>가상악기(Virtual Instrument)란?</summary>
+        <p>실제 악기 없이 컴퓨터 안에서 소리를 만들어내는 소프트웨어예요.</p>
+      </details>
+      <details>
+        <summary>오픈 웨이트(Open Weights)란?</summary>
+        <p>AI가 학습한 결과물(가중치 데이터)을 공개해서, 인터넷 없이 내 컴퓨터에서 직접 돌릴 수 있게 한 것을 말해요.</p>
+      </details>
+    </div>
+  </div>
+
+  <footer>
+    <div class="note">
+      <b>이 페이지는 어떻게 갱신되나요?</b><br>
+      매주 화요일 오전 9시, 예약 작업(Scheduled Task)이 대화 없이 스스로 리서치해서 이 파일을 갱신합니다. 단, 그 시간에 Claude 앱이 켜져 있어야 하고(꺼져 있었다면 다음에 앱을 열 때 대신 실행돼요), 완료되면 앱에 알림이 옵니다. 큰 소식이 생겨 정기 갱신 전에 먼저 반영하고 싶으시면 대화창에서 요청해주세요. 두 탭은 같은 페이지 안에서 전환되므로 이 링크 하나만 북마크해두시면 됩니다.
+    </div>
+    <div class="note">
+      <b>지난 호</b><br>
+      <a href="archive/2026-08-18.html" target="_blank" rel="noopener">2026년 8월 18일 호</a> · <a href="archive/2026-08-12.html" target="_blank" rel="noopener">2026년 8월 12일 호</a>
+    </div>
+    업데이트 로그 · v29 (2026-08-20) — 예약 작업 자동 실행. v28(2026-08-18)이 다른 세션에서 이미 반영된 것을 확인하고, 그 위에 8/17~8/20 사이 추가로 확인된 소식만 얹어 갱신함(중복 재작성 방지). Suno Studio 2.0 출시(다운로드 상한 예외) 반영, 음악 퍼블리셔 Round Hill Music의 Suno·Anthropic 대상 최대 10억 달러 소송(8/17) 신규 추가, Stable Audio 3.0의 macOS DAW 플러그인·웹앱 믹싱 기능 공개(8/18) 반영, MiniMax의 오픈 웨이트 "Music 3.0" 공개로 Hailuo Music 최대 길이(약 5분) 확인, Beat Shaper(텍스트→MIDI 루프 생성기)를 레이더에 신규 편입. 서브에이전트 출처 검증에서 Beat Shaper 카드의 미확인 이력·소재 정보(창업자 배경, 인큐베이터 등)와 MiniMax Music 3.0 카드의 비공식 2차 출처를 발견해 발행 전 수정함. 플러그인 탭은 FrozenPlain Floe 2.0·SonuScore The Sculpture 신제품과 Plea Tech Worldverb·Delos DSP·Carbonated Audio Still 등 무료 배포, M Media·Soundiron 할인을 추가 반영.<br>
+    v28 (2026-08-18) — 화요일 예약 자동 갱신이 절전 상태 + 웨이크 타이머 미설정으로 불발돼, 다른 PC에서 수동으로 대체 실행함. 그 과정에서 배포 저장소(ai-music-weekly-page)의 v27이 편집용 원본에 반영된 적 없이 배포본에만 직접 커밋됐던 것을 발견해(영상/채널 섹션) 원본에 되살려 넣음 — 앞으로는 배포 저장소를 직접 편집하지 말고 반드시 편집용 원본 → build_pages.py 경로만 쓸 것. 레이더 전수 재점검: Riffle(협업형 브라우저 스튜디오) 신규 편입. Suno의 BMG 라이선싱 계약·독일 GEMA 소송 패소, Treblo 생성곡의 빌보드 진입 논란·자체 판별기 공개, Sony의 Udio 2차 소송(3만여 곡) 반영. 나머지 8개 툴은 이번 주 특이사항 없음으로 확인. 플러그인 탭은 이번 주 신제품(Sweet Audio Scintillate·Prism Audio Catalyst)과 마감 임박 무료 배포로 갱신. 서브에이전트 출처 검증 과정에서 여러 오류를 발견해 발행 전 수정함: "Dusk Audio Tape Echo 2"(출처에 없는 내용, 삭제), Udio·수노 BMG·GEMA 카드의 Variety 유료 결제벽 출처를 접근 가능한 대체 출처로 교체, Riffle 카드의 미확인 기능 3종(무한 캔버스·풀스크린 타임라인·MPC 샘플러) 삭제, Treblo 카드의 미확인 세부사항(공동 크레딧·정확한 날짜·오픈소스 여부·오탐률 수치) 삭제, GEMA 판결의 관할권 설명 정밀화.<br>
+    v27 (2026-08-12) — 영상/채널 소개 섹션 신설(AI 음악 툴 탭 CH.04, 플러그인 탭 CH.03). 영상·음성 내용을 직접 판단하는 기능이 없어서 개별 영상을 골라 추천하진 않고, 각 툴 공식 사이트 자체에 걸린 유튜브 링크(검증됨: AIVA·ElevenLabs·BandLab·LANDR·Mubert·Steinberg·KVR Audio)와, 이번 주 기사에 실제로 삽입돼 있던 영상 1건(Steinberg Classics 소개 영상, YouTube 공식 API로 검증)만 실음.<br>
+    v26 (2026-08-12) — Beatoven.ai를 레이더·CH.02·CH.03 세 곳 모두에서 완전히 제외. 사이트 핵심 기능(가입·로그인)이 죽어있는 것으로 확인된 이상, 경고문을 붙여 남겨두기보다 아예 빼는 게 "적어도 확실한 정보만"이라는 원칙에 맞음. 앞으로 이 페이지는 양보다 신뢰도를 우선함 — 출처·날짜가 명확하지 않거나 서비스 상태가 의심스러운 항목은 싣지 않는다.<br>
+    v25 (2026-08-12) — 출처 신뢰도 전수 재검증: v24에서 발행한 18개 출처를 전부 재점검한 결과, 대부분은 사실이지만 인용이 부실하거나 엉뚱한 출처가 달린 경우가 다수 발견됨(Udio 소송 이송, Mubert API, Vicious Antelope 등 출처 교체). Beatoven.ai는 홈페이지 자체 내비게이션의 Pricing 링크가 404이고 가입·로그인 서브도메인(accounts.beatoven.ai)이 DNS부터 해석 안 되는 것을 확인해 "확인 필요" 경고를 추가함. Hailuo Music(MiniMax)의 최대 생성 길이 스펙은 자료 간 상충이 발견돼 "확인 안 됨"으로 되돌림. 수정 전 원본은 <code>archive/2026-08-12-original-with-citation-issues.html</code>에 기록으로 남겨둠.<br>
+    v24 (2026-08-12) — 예약 작업 첫 자동 실행: 레이더 전수 재점검 후 Aiode·Hailuo Music(MiniMax) 신규 편입, BandLab의 Aiode 인수·LANDR의 Reason Studios 기반 확장(+비활성 계정 수수료)·구글 Flow Music의 Lyria 3.5 업그레이드·Udio 집단소송 이송 확정 반영. 플러그인 탭은 이번 주 신제품(BABY Audio SubCulture)과 무료 배포 목록을 전량 교체.<br>
+    v23 (2026-08-12) — 갱신 방식 안내가 실제와 달라 정정: footer와 상단 배지가 "매주 자동 갱신"을 이미 되는 것처럼 표현했지만 실제로는 예약 작업이 설정된 적이 없었음(확인 후 실제로 생성함 — 매주 화요일 오전 9시). 레이더 제목의 hover 툴팁이 모바일에서 열리지 않는 문제 발견 — 기존 ⓘ 팝오버에 통합해 클릭 기반으로 통일(모바일 호환 + UI 하나 줄임).
+  </footer>
+
+</div>
+
+<script>
+function showTab(name){
+  document.getElementById('tab-tools').classList.toggle('active', name==='tools');
+  document.getElementById('tab-plugins').classList.toggle('active', name==='plugins');
+  document.getElementById('btn-tools').classList.toggle('active', name==='tools');
+  document.getElementById('btn-plugins').classList.toggle('active', name==='plugins');
+}
+function toggleInfo(btn){
+  var pop = btn.nextElementSibling;
+  var open = pop.classList.contains('show');
+  document.querySelectorAll('.info-popover.show').forEach(function(p){ p.classList.remove('show'); });
+  if(!open){ pop.classList.add('show'); }
+}
+document.addEventListener('click', function(e){
+  if(!e.target.classList.contains('info-toggle')){
+    document.querySelectorAll('.info-popover.show').forEach(function(p){ p.classList.remove('show'); });
+  }
+});
+</script>
+</body>
+</html>
