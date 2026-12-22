@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="navy-burgundy">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 뮤직 위클리 — 작곡가를 위한 브리핑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ===== 테마 팔레트 (data-theme 속성으로 전환) ===== */
+  html[data-theme="navy-burgundy"]{
+    --ink:#0f1218; --panel:#171b26; --panel-2:#1e2330; --line:#2a3040;
+    --gold:#c2447c; --gold-dim:#8f2f59; --teal:#5fa8a0; --paper:#f0ece2;
+    --paper-dim:#a9a79c; --red:#c4664a; --new:#7fb2e0; --ok:#5fa8a0; --none:#565c6c;
+    --on-accent:#fdf3f7; --text-soft:#cfd0d6; --popover-text:#dfe0e6;
+  }
+  *{box-sizing:border-box;}
+  html{background-color:var(--ink) !important;transition:background-color .15s ease;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:var(--ink) !important;color:var(--paper) !important;font-family:'Inter',sans-serif;line-height:1.65;
+    -webkit-font-smoothing:antialiased;font-size:16px;
+    word-break:keep-all;overflow-wrap:break-word;
+    min-height:100vh;
+    transition:background-color .15s ease,color .15s ease;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px 80px;background-color:var(--ink);}
+
+  nav.topnav{display:flex;gap:10px;padding:18px 0 0;font-family:'JetBrains Mono',monospace;font-size:12.5px;flex-wrap:wrap;align-items:center;}
+  nav.topnav button{color:var(--paper-dim);border:1px solid var(--line);padding:8px 15px;border-radius:100px;background:transparent;font-family:'JetBrains Mono',monospace;font-size:12.5px;cursor:pointer;}
+  nav.topnav button.active{color:var(--on-accent);background:var(--gold);border-color:var(--gold);font-weight:700;}
+  nav.topnav button:hover{border-color:var(--gold-dim);}
+
+  header{border-bottom:1px solid var(--line);padding:24px 0 26px;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;color:var(--teal);text-transform:uppercase;margin-bottom:12px;}
+  h1{font-family:'Nanum Myeongjo',Georgia,serif;font-weight:800;font-size:38px;line-height:1.2;margin:0 0 10px;letter-spacing:-.01em;}
+  h1 em{font-style:normal;color:var(--gold);}
+  .sub{color:var(--paper-dim);font-size:16px;max-width:600px;}
+  .sub .nowrap{white-space:nowrap;}
+  .meta-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  .badge{font-family:'JetBrains Mono',monospace;font-size:12px;padding:5px 11px;border:1px solid var(--line);border-radius:100px;color:var(--paper-dim);white-space:nowrap;}
+  .badge.live{border-color:var(--gold-dim);color:var(--gold);}
+
+  .waveform{width:100%;height:30px;margin:0 0 4px;opacity:.8;}
+  .waveform path{stroke:var(--line);}
+
+  .tldr{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:6px;padding:18px 22px;margin:30px 0 8px;}
+  .tldr h2{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 10px;}
+  .tldr ul{margin:0;padding-left:18px;}
+  .tldr li{margin-bottom:7px;font-size:15px;}
+  .tldr li:last-child{margin-bottom:0;}
+
+  .methodbar{
+    display:flex;gap:10px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:6px;padding:12px 16px;margin-top:14px;font-size:13px;color:var(--paper-dim);
+  }
+  .methodbar b{color:var(--teal);}
+
+  .radar{margin-top:40px;}
+  .radar-head{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);}
+
+  .radar-head-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px;flex-wrap:wrap;position:relative;}
+  .info-toggle{
+    background:transparent;border:1px solid var(--line);color:var(--paper-dim);font-family:'JetBrains Mono',monospace;
+    font-size:11px;padding:5px 11px;border-radius:100px;cursor:pointer;white-space:nowrap;flex:none;
+  }
+  .info-toggle:hover{color:var(--gold);border-color:var(--gold-dim);}
+  .info-popover{
+    position:absolute;right:0;top:calc(100% + 8px);background:var(--panel-2);border:1px solid var(--line);border-radius:8px;
+    padding:12px 15px;width:min(320px,80vw);font-size:12.5px;line-height:1.55;color:var(--popover-text);box-shadow:0 8px 24px rgba(0,0,0,.4);
+    z-index:25;display:none;text-align:left;
+  }
+  .info-popover.show{display:block;}
+  .info-popover b{color:var(--teal);}
+  .radar-note{color:var(--paper-dim);font-size:13.5px;margin-bottom:12px;max-width:680px;}
+
+  table.radartable{width:100%;border-collapse:collapse;font-size:14.5px;}
+  table.radartable col.col-tool{width:150px;}
+  table.radartable col.col-stem{width:70px;}
+  table.radartable th{
+    font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.04em;
+    color:var(--paper-dim);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);
+  }
+  table.radartable td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--text-soft);}
+  table.radartable tr:last-child td{border-bottom:none;}
+  table.radartable a{color:var(--paper);font-weight:700;text-decoration:none;border-bottom:1px dotted var(--paper-dim);}
+  table.radartable a:hover{color:var(--gold);border-bottom-color:var(--gold);}
+  .stemcell{text-align:center;color:var(--teal);font-weight:700;font-size:16px;white-space:nowrap;}
+  .stemhead{text-align:center !important;}
+  .stemnote{display:block;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--paper-dim);font-weight:400;margin-top:2px;}
+
+  /* status table for CH.02 */
+  .statustable{width:100%;border-collapse:collapse;margin:16px 0 28px;font-size:14.5px;}
+  .statustable th{font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;color:var(--paper-dim);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);}
+  .statustable td{padding:11px 10px;border-bottom:1px solid var(--line);color:var(--text-soft);}
+  .statustable tr:last-child td{border-bottom:none;}
+  .statustable td.tool{font-weight:700;color:var(--paper);white-space:nowrap;}
+  .dotstatus{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;flex:none;}
+  .dotstatus.new{background:var(--new);}
+  .dotstatus.none{background:var(--none);}
+  .statustable .none-row td{color:var(--paper-dim);}
+  .statuscell{display:flex;align-items:flex-start;gap:6px;}
+  .statuscell .dotstatus{margin-top:.62em;}
+
+  .channel{margin-top:48px;}
+  .channel-head{display:flex;align-items:baseline;gap:14px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:12px;flex-wrap:wrap;}
+  .ch-num{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--gold-dim);border:1px solid var(--line);padding:3px 9px;border-radius:4px;}
+  .channel-head h2{font-family:'Nanum Myeongjo',Georgia,serif;font-weight:800;font-size:23px;margin:0;}
+  .channel-head .tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal);margin-left:auto;text-transform:uppercase;letter-spacing:.06em;}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:12px;}
+  .card.highlight{border-color:var(--new);}
+  .card.major{border-color:var(--gold);}
+  .card.urgent{border-color:var(--red);}
+  .card-legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 16px;font-size:12.5px;color:var(--paper-dim);}
+  .card-legend .swatch{display:inline-block;width:10px;height:10px;border-radius:3px;border:1.5px solid;margin-right:6px;vertical-align:-1px;}
+  .card h3{font-size:16.5px;font-weight:700;margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .card h3 .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none;}
+  .card h3 a{color:var(--paper);text-decoration:none;border-bottom:1px solid var(--gold-dim);}
+  .card h3 a:hover{color:var(--gold);}
+  .card h3 .rank{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--paper-dim);font-weight:400;}
+  .card p{margin:0 0 9px;color:var(--text-soft);font-size:14.5px;}
+  .card p:last-child{margin-bottom:0;}
+  .plain{background:var(--panel-2);border-radius:6px;padding:10px 14px;font-size:13.5px;color:var(--paper-dim);border-left:2px solid var(--teal);margin-top:9px;}
+  .plain b{color:var(--teal);font-weight:600;}
+  .plain.warn{border-left-color:var(--red);}
+  .plain.warn b{color:var(--red);}
+  .spec-list{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0;}
+  .spec{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--paper-dim);border:1px solid var(--line);padding:3px 8px;border-radius:5px;}
+  .source{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--paper-dim);margin-top:9px;word-break:break-all;}
+  .source a{color:var(--paper-dim);}
+
+  .dealtable{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px;}
+  .dealtable th{font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;color:var(--paper-dim);text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);}
+  .dealtable td{padding:9px 9px;border-bottom:1px solid var(--line);color:var(--text-soft);}
+  .dealtable tr:last-child td{border-bottom:none;}
+  .free{color:var(--teal);font-weight:600;}
+
+  .glossary{margin-top:48px;}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:13px 16px;margin-bottom:8px;}
+  summary{cursor:pointer;font-weight:600;font-size:14.5px;}
+  details p{margin:9px 0 2px;color:var(--text-soft);font-size:14px;}
+
+  footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);color:var(--paper-dim);font-size:13px;}
+  footer .note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px;}
+  footer .note b{color:var(--gold);}
+  a{color:var(--teal);}
+  .tabpanel{display:none;}
+  .tabpanel.active{display:block;}
+
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+
+  /* ---- mobile ---- */
+  @media (max-width:640px){
+    body{font-size:15.5px;}
+    .wrap{padding:0 16px 60px;}
+    h1{font-size:30px;}
+    .sub{font-size:14.5px;}
+    .eyebrow{font-size:10.5px;}
+    nav.topnav button{padding:7px 12px;font-size:11.5px;}
+    .badge{font-size:10.5px;padding:4px 9px;}
+    .channel-head h2{font-size:20px;}
+    .card{padding:15px 16px;}
+    .card h3{font-size:15px;}
+    table.radartable, .statustable, .dealtable{font-size:13px;}
+    table.radartable th, .statustable th, .dealtable th{font-size:10px;padding:7px 6px;}
+    table.radartable td, .statustable td, .dealtable td{padding:9px 6px;}
+    .meta-row{gap:8px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="topnav">
+    <button id="btn-tools" class="active" onclick="showTab('tools')">🎵 AI 음악 툴</button>
+    <button id="btn-plugins" onclick="showTab('plugins')">🎛️ 플러그인·가상악기</button>
+  </nav>
+
+  <header>
+    <div class="eyebrow">Composer's Weekly Signal</div>
+    <h1>AI 뮤직 <em>위클리</em></h1>
+    <div class="sub">게임/영상 음악 작곡가를 위한 AI 음악 툴 &amp; 플러그인 브리핑. 매주 갱신하고, <span class="nowrap">큰 소식이 있으면 즉시 갱신합니다.</span></div>
+    <div class="meta-row">
+      <span class="badge live">● 최신 갱신 · 2026년 12월 15일</span>
+      <span class="badge">예약 자동 갱신 · 매주 화요일 오전 9시</span>
+    </div>
+  </header>
+
+  <svg class="waveform" viewBox="0 0 880 30" preserveAspectRatio="none">
+    <path d="M0 15 L20 15 L26 5 L32 25 L38 10 L44 20 L50 15 L70 15 L76 3 L82 27 L88 8 L94 22 L100 15 L900 15" fill="none" stroke-width="1.5"/>
+  </svg>
+
+  <!-- ===================== TAB: AI MUSIC TOOLS ===================== -->
+  <div id="tab-tools" class="tabpanel active">
+
+    <section class="tldr">
+      <h2>이번 주 핵심 요약 · 12/9~12/15</h2>
+      <ul>
+        <li><b>수노 v6.1·v6.1-wild</b>가 나왔습니다(12/14). 보컬·악기 소리가 더 선명해지고, 올린 MIDI 선율을 더 잘 따르며, 스템끼리 소리가 덜 섞이도록 개선됐다고 밝혔습니다.</li>
+        <li>뉴질랜드 공식 차트가 <b>"상당 부분 사람이 만든" 곡만</b> 차트에 올리는 AI 규정을 12/14부터 적용했고, LANDR는 다른 유통사를 쓰는 아티스트도 자기 곡을 AI 학습용으로 라이선스하고 돈을 받을 수 있는 <b>Fair Trade AI Access</b>를 열었습니다(12/10).</li>
+        <li>서울시향이 구글 <b>Flow Music</b>으로 아이디어를 얻어 만든 캐럴 「서울의 고요한 밤」을 12/12 초연했습니다. 부지휘자는 AI의 몫을 20~30% 정도로 봤습니다.</li>
+      </ul>
+      <div class="methodbar">
+        <span>🛡️</span>
+        <div><b>완전성 체크</b> — 매번 아래 "AI 음악 툴 레이더"에 있는 모든 툴을 하나하나 확인합니다. 대화에서 언급되지 않은 툴이라도 업데이트가 있으면 반드시 싣고, 없으면 "특이사항 없음"으로 명시해 빠짐없이 점검했다는 걸 표시합니다.</div>
+      </div>
+    </section>
+
+    <div class="radar">
+      <div class="radar-head-row">
+        <span class="radar-head">AI 음악 툴 레이더</span>
+        <button class="info-toggle" onclick="toggleInfo(this)">ⓘ 보는 법</button>
+        <div class="info-popover"><b>고정 목록이 아닙니다</b> — 아래는 "현재까지 확인된" 목록일 뿐, 정해진 개수를 추적하는 게 아닙니다. 매번 새로 등장한 툴이 있는지 찾아보고 편입시키며, 서비스가 종료되거나 다른 서비스에 흡수된 툴은 표시하거나 목록에서 제외합니다. 툴 이름을 클릭하면 공식 사이트로 이동합니다.</div>
+      </div>
+      <div class="tablewrap">
+      <table class="radartable">
+        <colgroup><col class="col-tool"><col class="col-stem"><col></colgroup>
+        <tr><th>툴</th><th class="stemhead">스템</th><th>설명</th></tr>
+        <tr><td><a href="https://suno.com" target="_blank" rel="noopener">Suno</a></td><td class="stemcell">✓</td><td><b>v6.1</b>(12월, 구독자 대상) — V6(9월 출시, 이전 모델 전부 은퇴)를 개선해 음질·MIDI 추종·스템 분리 향상. v6·v6-wild는 유료, v6-mini는 무료. 워너·BMG·Believe 라이선스 데이터 사용 표명. 다운로드 상한 시행 중(Pro 월 20곡·Premier 월 60곡, 무료는 체험 다운로드만 — 9/3 이전 가입자 최대 7곡), MIDI 파일로 곡 시작하기(Pro 이상), 에이블톤 라이브 연동 앱 Suno Bridge(베타, 맥·Premier 전용)</td></tr>
+        <tr><td><a href="https://udio.com" target="_blank" rel="noopener">Udio</a></td><td class="stemcell">✓<span class="stemnote">(현재 중단)</span></td><td>v4, UMG 라이선스 합의 — <b>단, 합의 조건으로 전 플랜 다운로드(스템 포함) 현재 비활성화</b>, 약속된 라이선스 앱도 아직 미출시</td></tr>
+        <tr><td><a href="https://treblo.com" target="_blank" rel="noopener">Treblo</a></td><td class="stemcell">✓<span class="stemnote">(분리)</span></td><td>옛 이름 Sonauto. 최신 모델 Melodia v3, 무료 무제한(광고 포함) + 유료 Pro(월 $9.99) 신설. 학습 데이터는 공개하지 않음(확인 안 됨)</td></tr>
+        <tr><td><a href="https://www.flowmusic.app" target="_blank" rel="noopener">Google Flow Music</a></td><td class="stemcell">✓</td><td>Lyria 3.5 기반(Gemini 앱·API에도 탑재), 스템 분리·뮤직비디오까지 한 워크스페이스. 말로 만든 악기·이펙트를 VST3/AU 플러그인으로 내보내기(맥 전용)</td></tr>
+        <tr><td><a href="https://elevenlabs.io/music" target="_blank" rel="noopener">ElevenLabs Music</a></td><td class="stemcell">✓</td><td>Music v2.5, 아티스트·레이블·퍼블리셔와 협력해 만들었다고 표명, 영상에 맞춘 음악+효과음 생성. <b>단, Enterprise Music 외 요금제는 영화·TV·스튜디오 게임 상업 이용 제외</b></td></tr>
+        <tr><td><a href="https://stableaudio.com" target="_blank" rel="noopener">Stable Audio 3.0</a></td><td class="stemcell">—</td><td>라이선스 학습 표명, 일부 로컬 모델로 오프라인 생성 가능. DAW 플러그인은 맥 VST3·AU와 윈도우 VST3(공식 플러그인 페이지에서 설치 파일 제공), 프로툴즈용 AAX는 예정. 3대 메이저·EA 투자 유치</td></tr>
+        <tr><td><a href="https://www.aiva.ai" target="_blank" rel="noopener">AIVA</a></td><td class="stemcell">—</td><td>250여 스타일, MIDI·오디오를 참고로 올려 생성, 생성곡 편집. MP3·MIDI 다운로드(Pro는 모든 포맷), Pro 요금제에서 저작권 본인 소유</td></tr>
+        <tr><td><a href="https://mubert.com" target="_blank" rel="noopener">Mubert</a></td><td class="stemcell">✓<span class="stemnote">(분리)</span></td><td>반복 재생용 배경음악·API 특화. 8월 Track Editor로 섹션·BPM·키 수정 가능. 앱·게임 사용은 최상위 Ultra 요금제 필요, 게임 엔진 전용 플러그인은 확인 안 됨</td></tr>
+        <tr><td><a href="https://soundraw.io" target="_blank" rel="noopener">Soundraw</a></td><td class="stemcell">✓</td><td>영상 길이·전개에 맞춰 배경음악을 조립하는 실무형 툴, 상위 요금제(Artist Pro 이상)에서 WAV·스템 제공</td></tr>
+        <tr><td><a href="https://www.landr.com" target="_blank" rel="noopener">LANDR</a></td><td class="stemcell">✓<span class="stemnote">(분리 아닌 생성)</span></td><td>작곡 툴 아님 — AI 마스터링 중심. Aiode 기술 기반 스템 생성 Layers 포함(LANDR Studio, 월 25분). Reason Studios 인수 후 무료 Reason Free 공개. 내 곡을 AI 학습용으로 라이선스하는 Fair Trade AI Access(12월부터 타 유통사 이용자도 가능)</td></tr>
+        <tr><td><a href="https://www.bandlab.com" target="_blank" rel="noopener">BandLab</a></td><td class="stemcell">✓</td><td>SongStarter(아이디어)·Splitter(스템 분리) 내장, 커뮤니티·배포. AI 마스터링 프리셋 추가(9월). Aiode를 인수한 BandLab Technologies 소속</td></tr>
+        <tr><td><a href="https://www.riffle.studio" target="_blank" rel="noopener">Riffle</a></td><td class="stemcell">—</td><td>프롬프트 완성곡 방식이 아닌 실시간 협업형 브라우저 음악 스튜디오, AI "수 셰프"가 소재 탐색·변형을 보조. 무료</td></tr>
+        <tr><td><a href="https://www.beatshaper.ai" target="_blank" rel="noopener">Beat Shaper</a></td><td class="stemcell">—</td><td>텍스트→편집 가능한 멀티트랙 MIDI 루프(드럼·베이스·신스) 생성. MIDI·WAV 내보내기와 상업 이용은 유료(월 €9부터), Ableton 프로젝트 내보내기는 월 €28. 자체 라이선스 데이터셋 학습 표명(세부 미공개)</td></tr>
+        <tr><td><a href="https://sonilo.com/sound" target="_blank" rel="noopener">Sonilo</a></td><td class="stemcell">—</td><td>영상을 올리면 거기에 맞춘 음악·효과음 생성(텍스트로도 가능). 무료는 비상업용, Pro(월 $14.99, 첫 달 $5.99)는 인디 게임까지, Premium(월 $29.99, 정가 $35에서 할인 중)부터 영화·TV·방송·스튜디오 게임(월 결제 기준, 연 결제는 더 저렴). 셔터스톡·Symphonic 라이선스 음원으로만 학습 표명</td></tr>
+        <tr><td><a href="https://www.loudly.com" target="_blank" rel="noopener">Loudly</a></td><td class="stemcell">✓<span class="stemnote">(분리)</span></td><td>연주곡(VEGA 2)·보컬곡(MANTA 1·2) 생성에 스템 분리·AI 믹싱·마스터링까지. Claude·ChatGPT에서 대화로 쓰는 MCP 서버(유료 요금제). 무료는 비상업용, 상업적 이용은 유료 요금제(Personal 월 $10·Pro 월 $30). <b>게임 이용 범위는 공식 자료끼리 엇갈림</b> — 요금제 설명은 인디 게임을 Pro에만 표기, 라이선스 약관은 유료 요금제 전반에 게임 포함. 윤리적 학습 표명(세부 미공개)</td></tr>
+      </table>
+      </div>
+    </div>
+
+    <!-- CH.01 Proactive picks -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.01</span>
+        <h2>제가 먼저 찾아서 알려드리는 소식</h2>
+        <span class="tag">선별 추천</span>
+      </div>
+      <div class="radar-note" style="margin-bottom:14px;">요청 여부와 상관없이, 신뢰도 있는 툴이나 놓치면 아쉬운 변화를 매번 먼저 짚습니다. 신뢰도 판단 기준: ①공식 발표/업데이트 로그로 확인 ②음반사·스튜디오와의 정식 라이선스·파트너십 ③실제 작곡가들 사이의 검증된 이력.</div>
+
+      <div class="card-legend">
+        <span><span class="swatch" style="border-color:var(--gold);"></span>이번 주 주요 소식</span>
+        <span><span class="swatch" style="border-color:var(--red);"></span>긴급·주의가 필요한 소식</span>
+      </div>
+
+      <div class="card major">
+        <h3><span class="dot"></span>수노 v6.1·v6.1-wild — 더 선명한 소리, MIDI를 더 잘 따르고 스템이 덜 섞임</h3>
+        <p>수노가 12월 14일 공식 블로그에서 <b>v6.1</b>을 구독자에게 배포하기 시작했다고 밝혔습니다. V6에 대해 가장 많이 나온 불만(소리가 먹먹함, 긴 곡 뒤쪽으로 갈수록 음질이 떨어짐)을 고쳤다는 게 핵심입니다. 여러 언어의 가사 발음과 악기 소리가 더 또렷해지고, 곡 처음부터 끝까지 음질이 유지되며, <b>스템을 뽑을 때 보컬과 악기 소리가 서로 덜 섞이도록</b> 개선해 수노 Studio나 DAW로 가져가 다듬기 쉬워졌다고 했습니다. 또 길고 자세한 프롬프트(특히 곡의 특정 부분을 지정하는 지시)를 더 잘 따르고, <b>MIDI 컨디셔닝</b>을 개선해 올린 선율이나 악보 파일을 더 가깝게 따라가며, 대괄호 안에 쓴 연출 지시도 더 잘 지킨다고 밝혔습니다. 함께 나온 <b>v6.1-wild</b>는 예측 가능성을 조금 줄이는 대신 매번 더 다양한 선율이 나오도록 한 버전입니다. 어떤 요금제에서 쓸 수 있는지는 글에 따로 적혀 있지 않습니다. 12월 7일 예고한 Liner Notes와 "사람이 만든 곡" 배지는 12월 15일 현재 블로그에 출시 소식이 없습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 내 선율(MIDI)을 주고 편곡을 받아 보거나, 스템으로 나눠 DAW에서 다시 손보는 식으로 쓰신다면 이번 개선이 직접 체감될 부분입니다. 음질 개선은 수노 자체 설명이고, 외부에서 비교한 결과는 아직 없습니다.</div>
+        <div class="source">출처: <a href="https://suno.com/blog/v6-1-and-v6-1-wild-crisper-vocals-more-control-and-bigger-exploration" target="_blank" rel="noopener">Suno 공식 블로그</a> (2026.12.14), <a href="https://suno.com/blog/promoting-human-artistry-and-a-healthy-music-ecosystem" target="_blank" rel="noopener">Suno 공식 블로그(Liner Notes 예고)</a> (2026.12.07)</div>
+      </div>
+
+      <div class="card major">
+        <h3><span class="dot"></span>AI 곡의 차트 자격·학습 라이선스 — 뉴질랜드 차트 "상당 부분 사람이 만든 곡만", LANDR는 학습 라이선스 문호 개방</h3>
+        <p><b>뉴질랜드</b>: 공식 차트(Official Aotearoa Music Charts)가 12월 11일 AI로 만든 음원의 차트 자격 기준을 차트 규정 4.4조로 넣었고, <b>12월 14일부터 적용</b>합니다. AI를 활용한 음원은 ①상당 부분 사람이 만들었고 ②스트리밍·차트 조작 우려가 없으며 ③관련 법을 어기지 않아야 차트에 오를 수 있습니다. 자격이 없다고 판단되면 지난 차트에서도 빼거나 순위를 조정하고, 1위 기념상을 취소할 수 있으며, 뉴질랜드 음악 시상식(Aotearoa Music Awards)에도 나갈 수 없습니다. <b>LANDR</b>: 12월 10일 자기 곡을 AI 학습용으로 라이선스하는 <b>Fair Trade AI Access</b>를 LANDR 유통을 쓰지 않는 아티스트에게도 열었습니다. 무료로 가입해 기존 발매곡을 가져와 원하는 곡만 고를 수 있고, 곡당 10달러를 선지급(나중에 학습 라이선스 수익에서 차감)하며, AI 라이선스 순수익의 25%를 참여 아티스트들이 낸 곡 수에 따라 나눕니다. LANDR는 이미 3만 명 넘게 가입했다고 밝혔습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — "AI 곡은 사람이 얼마나 만들었느냐"로 대우가 갈리는 흐름이 차트로도 번졌습니다. 반대로 내 곡이 AI 학습에 쓰이는 걸 허락하고 돈을 받는 길도 넓어지고 있습니다. LANDR 쪽은 곡당 10달러가 공짜 돈이 아니라 나중에 수익에서 빠지는 선지급이라는 점을 기억해 두세요.</div>
+        <div class="source">출처: <a href="https://www.aotearoamusiccharts.co.nz/news/official-aotearoa-music-charts-adopts-principles-for-the-eligibility-of-recordings-developed-using-ai" target="_blank" rel="noopener">Official Aotearoa Music Charts 공식 발표</a> (2026.12.11), <a href="https://www.musicweek.com/digital/read/landr-launches-ai-licensing-service-with-10-advance-per-eligible-track/095717" target="_blank" rel="noopener">Music Week</a> (2026.12.10), <a href="https://www.landr.com/fair-trade-ai-access" target="_blank" rel="noopener">LANDR 공식 페이지</a> (2026.12.15 확인)</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span>서울시향 × Flow Music — AI로 실마리를 얻은 캐럴 「서울의 고요한 밤」 초연</h3>
+        <p>서울시립교향악단이 구글과 협업해 만든 캐럴 「서울의 고요한 밤(Silent Night in Seoul)」을 12월 12일 코엑스 별마당 도서관 공연에서 처음 연주했습니다. 송민규 부지휘자가 제미나이로 곡의 콘셉트를 잡고 <b>Flow Music</b>으로 국악 선율과 오케스트라 소리를 실험했습니다. 인터뷰에 따르면 처음엔 "한국풍 캐럴"을 요청해도 중국풍 소리가 나왔고, 기존 캐럴 선율을 녹음해 넣으려 하자 기존 곡을 막는 필터에 걸렸습니다. 선율을 글자로 프롬프트 창에 적어 넣었더니 AI가 그걸 가사로 받아들여 노래를 만들었고, 60번째 시도에서 쓸 만한 선율이 나왔다고 합니다. 송 부지휘자는 AI의 몫을 주제 선율과 대략의 화성 진행, <b>약 20~30%</b>로 봤고, 나머지는 SM Classics 편곡자 조인우와 함께 사람이 다듬었다고 밝혔습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — AI 음악 툴로 완성곡을 뽑는 게 아니라 "주제 선율 아이디어"를 얻고 오케스트레이션은 사람이 하는, 작곡가에게 현실적인 활용 사례입니다. 구글코리아 블로그에 제작 과정 영상이 실려 있습니다.</div>
+        <div class="source">출처: <a href="https://biz.heraldcorp.com/article/10967052" target="_blank" rel="noopener">헤럴드경제(The Herald Business)</a> (2026.12.11), <a href="https://blog.google/intl/ko-kr/company-news/silent-night-in-seoul/" target="_blank" rel="noopener">구글코리아 블로그</a> (2026.12.08)</div>
+      </div>
+    </div>
+
+    <!-- CH.02 status check + updates -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.02</span>
+        <h2>이번 호 업데이트 현황</h2>
+        <span class="tag">전수 점검</span>
+      </div>
+
+      <div class="tablewrap">
+      <table class="statustable">
+        <tr><th>툴</th><th>12/9 이후 상태</th></tr>
+        <tr><td class="tool">Suno</td><td><span class="statuscell"><span class="dotstatus new"></span>v6.1·v6.1-wild 배포 시작(12/14). 12/7에 예고한 Liner Notes·"사람이 만든 곡" 배지는 아직 출시 소식 없음. 이스벨 등 아티스트들의 집단소송(이름·초상 등 퍼블리시티권·생체정보 침해 주장)에서 수노가 두 번째 기각 신청(12/8)</span></td></tr>
+        <tr class="none-row"><td class="tool">Udio</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음. 소니 소송의 프롬프트·생성 기록 샘플 제출 기한(12/18)이 다가옴. 다운로드·스템 중단과 라이선스 앱 미출시는 그대로</span></td></tr>
+        <tr class="none-row"><td class="tool">Treblo</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr><td class="tool">Google Flow Music</td><td><span class="statuscell"><span class="dotstatus new"></span>서울시향 캐럴 「서울의 고요한 밤」 제작에 쓰임(12/12 초연). 툴 자체 업데이트는 없고, 플러그인 내보내기는 여전히 맥 전용</span></td></tr>
+        <tr class="none-row"><td class="tool">ElevenLabs Music</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음(영화·TV·스튜디오 게임은 여전히 Enterprise 전용)</span></td></tr>
+        <tr><td class="tool">Stable Audio 3.0</td><td><span class="statuscell"><span class="dotstatus new"></span>새 소식은 없음. 지난 호까지 "메인 가이드는 예정"이라 엇갈림으로 적었던 윈도우 VST3를 다시 확인 — 공식 플러그인 페이지가 윈도우 설치 파일(1.2.0, 11/20)을 실제로 내려주므로 "지원"으로 정리(메인 가이드만 갱신이 늦은 상태). AAX는 여전히 예정</span></td></tr>
+        <tr class="none-row"><td class="tool">AIVA</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr class="none-row"><td class="tool">Mubert</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr class="none-row"><td class="tool">Soundraw</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr><td class="tool">LANDR</td><td><span class="statuscell"><span class="dotstatus new"></span>AI 학습 라이선스 Fair Trade AI Access를 타 유통사 이용 아티스트에게도 개방(12/10, 곡당 $10을 선지급하고 향후 수익에서 차감, 순수익 25% 배분)</span></td></tr>
+        <tr class="none-row"><td class="tool">BandLab</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음(연말 멤버십 할인은 종료일이 안 적혀 있어 미수록)</span></td></tr>
+        <tr class="none-row"><td class="tool">Riffle</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr class="none-row"><td class="tool">Beat Shaper</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+        <tr><td class="tool">Sonilo</td><td><span class="statuscell"><span class="dotstatus new"></span>새 소식은 없음. sonilo.com이 새 사업(Sonilo Lab) 페이지로 바뀌고 음악·효과음 서비스는 sonilo.com/sound로 옮김. 요금제가 월 결제 기준 Pro $14.99·Premium $29.99로 표시돼 레이더 갱신(게임 이용 범위는 그대로)</span></td></tr>
+        <tr class="none-row"><td class="tool">Loudly</td><td><span class="statuscell"><span class="dotstatus none"></span>특이사항 없음</span></td></tr>
+      </table>
+      </div>
+      <div class="radar-note" style="margin:-8px 0 20px;">주요 변화는 위 CH.01 카드에서 자세히 설명합니다. "특이사항 없음"은 이번 주(12/9~12/15)에 확인했지만 새 소식이 없었다는 뜻입니다. 근거: 수노 기각 신청은 <a href="https://www.digitalmusicnews.com/2026/12/08/suno-jason-isbell-lawsuit-move-to-dismiss/" target="_blank" rel="noopener">Digital Music News</a>(2026.12.08), 유디오 제출 기한은 <a href="https://zinstrel.com/signals/udio-has-until-dec-18-to-show-sony-what-its-users-actually-type" target="_blank" rel="noopener">Zinstrel</a>(2026.12.02), Flow Music은 <a href="https://support.google.com/flow/answer/18631279?hl=en" target="_blank" rel="noopener">도움말</a>, Stable Audio는 <a href="https://stableaudio.com/plugin" target="_blank" rel="noopener">플러그인 페이지</a>·<a href="https://kb.stability.ai/knowledge-base/stable-audio-daw-plugin-guide" target="_blank" rel="noopener">플러그인 가이드</a>, Sonilo는 <a href="https://sonilo.com/sound" target="_blank" rel="noopener">요금제 페이지</a> (2026.12.15 확인). 제외 중인 Aiode(가입 페이지가 여전히 대기자 명단 신청서)·Hailuo Music(MiniMax 음악 유료 API를 8/20부터 신규 사용자에게 제공 중단)·Beatoven.ai(요금제 페이지 404, 가입 링크 없음)는 12/15 재확인 결과 상태가 그대로라 계속 제외합니다. 아티스트가 자기 곡으로 자기 AI 모델을 학습시키는 Khaos는 이메일로 파일럿 참가자를 받아 12/1부터 Workshop을 무료 제공 중이지만, 공개 가입·요금제가 없고 팬 이용 공간은 2027년 예정이라 아직 편입하지 않았습니다.</div>
+    </div>
+
+    <!-- CH.03 Game-focused -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.03</span>
+        <h2>게임 BGM에 실무적으로 강한 툴</h2>
+        <span class="tag">BGM 특화</span>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://stableaudio.com/plugin" target="_blank" rel="noopener">Stable Audio 3.0</a> — DAW 안에서 생성 + 일부 모델은 오프라인 실행</h3>
+        <p>라이선스 학습 데이터를 내세우는 모델로, DAW 플러그인(맥 VST3·AU, 윈도우 VST3)에서 바로 생성할 수 있습니다. 플러그인에 내장된 로컬 모델(SA3 SFX·SA3 Medium)은 내 컴퓨터에서 처리되고, 클라우드 모델(SA3 Large)은 웹 계정 크레딧을 씁니다. 11월 웹앱 개편으로 루프·원샷 드럼킷을 뽑는 Sampler도 생겼습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 게임용 루프나 효과음 소스를 DAW 안에서 바로 뽑아 쓸 수 있는 툴이에요. 공식 플러그인 페이지가 윈도우 설치 파일도 내려주고 있어 윈도우에서도 쓸 수 있습니다(메인 가이드 문서만 아직 "예정"으로 남아 있음). 프로툴즈(AAX)는 아직 "예정"입니다.</div>
+        <div class="source">출처: <a href="https://stability.ai/stable-audio" target="_blank" rel="noopener">Stability AI Stable Audio 소개</a>, <a href="https://stableaudio.com/plugin" target="_blank" rel="noopener">Stable Audio 플러그인 페이지</a>, <a href="https://kb.stability.ai/knowledge-base/stable-audio-daw-plugin-guide" target="_blank" rel="noopener">Stable Audio 플러그인 가이드</a>, <a href="https://kb.stability.ai/knowledge-base/setting-up-the-stable-audio-plugin-in-ableton-live" target="_blank" rel="noopener">에이블톤 설정 문서</a>, <a href="https://stability.ai/guides/whats-new-in-stable-audio-november-2026-release-notes" target="_blank" rel="noopener">11월 릴리즈 노트</a> (2026.12.15 확인)</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://mubert.com/api" target="_blank" rel="noopener">Mubert</a> — API 연동으로 실시간 배경음악</h3>
+        <p>API를 통해 1초 미만의 지연으로 실시간 스트리밍해 앱·게임 안에서 배경음악을 생성·교체할 수 있습니다. 다만 Unity·Unreal용 전용 플러그인은 확인되지 않아, 팀의 프로그래머가 API를 직접 연동해야 합니다.</p>
+        <div class="source">출처: <a href="https://mubert.com/api" target="_blank" rel="noopener">Mubert API 공식 페이지</a> (2026)</div>
+      </div>
+    </div>
+
+    <!-- CH.04 Verified channels -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.04</span>
+        <h2>검증된 공식 채널</h2>
+        <span class="tag">유튜브</span>
+      </div>
+      <div class="radar-note" style="margin-bottom:14px;">영상·음성 내용을 직접 보고 판단하는 기능은 없어서, 개별 영상을 골라 추천하진 않습니다. 대신 각 툴의 공식 사이트 자체에 걸려 있는 유튜브 링크만 확인해서 소개합니다(검색으로 찾은 채널이 아니라, 공식 사이트 footer·소셜 링크에서 직접 확인한 것만).</div>
+      <div class="spec-list">
+        <span class="spec"><a href="https://www.youtube.com/@suno" target="_blank" rel="noopener">Suno</a></span>
+        <span class="spec"><a href="https://www.youtube.com/@udio_music" target="_blank" rel="noopener">Udio</a></span>
+        <span class="spec"><a href="https://www.youtube.com/channel/UCykVChITx5kqBoGkzfz8iZg" target="_blank" rel="noopener">AIVA</a></span>
+        <span class="spec"><a href="https://www.youtube.com/@elevenlabs" target="_blank" rel="noopener">ElevenLabs</a></span>
+        <span class="spec"><a href="https://www.youtube.com/channel/UCsO0m6BezJqB7dQCIazvTfQ" target="_blank" rel="noopener">BandLab</a></span>
+        <span class="spec"><a href="https://www.youtube.com/channel/UCoYkWZ08y9HVu0KDpdxF8MA" target="_blank" rel="noopener">LANDR</a></span>
+        <span class="spec"><a href="https://www.youtube.com/@Mubert" target="_blank" rel="noopener">Mubert</a></span>
+      </div>
+      <div class="source">확인 방법: 각 공식 사이트에서 직접 확인 (2026.08.12, Suno·Udio는 2026.11.17 추가 확인 — Suno는 suno.com, Udio는 udio.com/blog의 링크) — Treblo·Stable Audio는 공식 사이트에 유튜브 링크가 없어 제외</div>
+    </div>
+
+    <div class="glossary">
+      <div class="channel-head" style="border-bottom:none;margin-bottom:12px;">
+        <span class="ch-num">REF</span>
+        <h2 style="font-size:20px;">이번 호 용어 정리</h2>
+      </div>
+      <details>
+        <summary>MIDI 컨디셔닝이란?</summary>
+        <p>AI에게 글(프롬프트)만 주는 게 아니라 MIDI 파일 속 선율·화성을 "이걸 따라 만들어 줘"라는 조건으로 함께 주는 방식이에요. 내 선율을 살린 채 편곡·음색만 AI에게 맡길 때 씁니다.</p>
+      </details>
+      <details>
+        <summary>스템 블리드(Bleed)란?</summary>
+        <p>악기별로 나눈 트랙에 다른 악기 소리가 조금씩 새어 들어가 섞이는 현상이에요. 블리드가 적을수록 보컬만, 드럼만 따로 깔끔하게 손보기 쉽습니다.</p>
+      </details>
+      <details>
+        <summary>선지급(Recoupable Advance)이란?</summary>
+        <p>앞으로 벌 수익을 미리 당겨 주는 돈이에요. 나중에 실제 수익이 생기면 그 금액만큼 먼저 빠지고, 다 갚은 뒤부터 추가 수익을 받습니다.</p>
+      </details>
+      <details>
+        <summary>스템(Stems)이란?</summary>
+        <p>완성된 한 곡을 보컬, 드럼, 베이스, 화음 등 악기별 트랙으로 따로 분리해서 받는 것을 말해요.</p>
+      </details>
+      <details>
+        <summary>라이선스(License) 계약이란?</summary>
+        <p>AI 회사가 학습에 쓴 원곡의 저작권자에게 정식으로 사용료를 지불하기로 한 계약이에요. 이게 있으면 상업적 사용 시 법적 분쟁 위험이 낮아집니다.</p>
+      </details>
+    </div>
+  </div>
+
+  <!-- ===================== TAB: PLUGINS ===================== -->
+  <div id="tab-plugins" class="tabpanel">
+
+    <section class="tldr">
+      <h2>이번 주 핵심 요약 · 12/9~12/15</h2>
+      <ul>
+        <li>Orchestral Tools가 미디어 작곡가용 DAW <b>Eclectic</b>을 공개 베타로 냈습니다(2027년 3월 31일까지 무료). MIDI를 Berlin 시리즈 소리의 오케스트라 연주로 렌더링하는 기능이 핵심입니다.</li>
+        <li>Dreamtonics가 Instrument X용 솔로 현악 4종 <b>Orchestral Strings Collection 2</b>를, Soundpaint가 옴니코드를 샘플링한 <b>Strum Harp</b>를 냈고, 무료 악기 <b>Bell Drifts</b>·<b>VORLAN</b>·<b>Resonant Grand</b>도 나왔습니다.</li>
+        <li>연말 할인이 시작됐습니다. VSL Studio 시리즈·Embertone·Komplete 26(12월 31일까지), Cinesamples 전 제품 50%(1월 12일까지) 등 종료일이 확인된 할인을 CH.02에 정리했습니다.</li>
+      </ul>
+      <div class="methodbar">
+        <span>🛡️</span>
+        <div><b>완전성 체크</b> — KVR Audio, MusicTech, Bedroom Producers Blog, Plugin Boutique 등 주요 플러그인 뉴스·딜 소스를 매번 훑어서, 요청받은 브랜드가 아니어도 눈에 띄는 소식은 모두 싣습니다.</div>
+      </div>
+    </section>
+
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.01</span>
+        <h2>신제품 &amp; 업데이트</h2>
+        <span class="tag">릴리즈</span>
+      </div>
+
+      <div class="card major">
+        <h3><span class="dot"></span><a href="https://www.orchestraltools.com/eclectic" target="_blank" rel="noopener">Orchestral Tools Eclectic</a> — 미디어 작곡가용 DAW, 공개 베타 무료</h3>
+        <p>Orchestral Tools가 12월 10일 영화·미디어 작곡가를 위한 DAW <b>Eclectic</b>을 공개 베타로 내놨습니다(맥·윈도우). 녹음·편집·믹싱·내보내기를 다 하는 DAW이고 다른 회사의 VST3 악기·이펙트도 쓸 수 있습니다. 학습된 모델이 MIDI 파트를 성부별로 나눠 주고, 음악 흐름에 맞춰 아티큘레이션과 모듈레이션(CC1) 곡선을 만들어 줍니다. <b>Berlin Contextual Orchestra</b>는 아무 악기로 친 MIDI를 온라인 서비스로 Berlin 시리즈 소리의 오케스트라 연주로 바꿔 주고, 고칠 음만 골라 다시 렌더링할 수 있습니다. 성부 나누기·Neural Quantize는 내 컴퓨터에서 돌고, AI 보조 기능은 쓰지 않아도 됩니다. 스테레오·쿼드·5.1 믹스, 스템·마이크별 스템·MIDI·MusicXML 내보내기, 다른 DAW와 동기화하는 브리지, Logic·Cubase 단축키 가져오기도 지원합니다. <b>공개 베타 기간(2027년 3월 31일까지)은 무료</b>이고, 얼리어답터 가격은 €499(정가 €899)이며 구매하면 Berlin Orchestra 라이선스와 렌더 크레딧이 함께 들어갑니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 오케스트라 스케치를 빠르게 완성 편성까지 가져가는 데 특화된 작곡가용 작업 프로그램입니다. 지금 쓰는 DAW를 버릴 필요 없이 브리지로 같이 돌릴 수 있고, 베타 기간엔 무료로 써볼 수 있습니다.</div>
+        <div class="source">출처: <a href="https://www.kvraudio.com/news/orchestral-tools-launches-eclectic---daw-for-media-composers-70500" target="_blank" rel="noopener">KVR Audio</a> (2026.12.10), <a href="https://www.orchestraltools.com/eclectic" target="_blank" rel="noopener">Orchestral Tools 공식 페이지</a></div>
+      </div>
+
+      <div class="card major">
+        <h3><span class="dot"></span><a href="https://store.dreamtonics.com/product/orchestral-strings-2" target="_blank" rel="noopener">Dreamtonics Orchestral Strings Collection 2</a> · <a href="https://rekkerd.org/soundpaint-releases-strum-harp-virtual-instrument/" target="_blank" rel="noopener">Soundpaint Strum Harp</a> — 솔로 현악과 레트로 옴니코드</h3>
+        <p><b>Orchestral Strings Collection 2</b>(12월 10일, 윈도우·맥, 단독 실행·VST3·AU·AAX)는 신경망으로 연주를 만들어 내는 Instrument X용 확장으로, 바이올린 2·바이올린 3·비올라 2·첼로 2 솔로 악기 4종을 더해 디비지 편성도 쓸 수 있게 했습니다. 주법을 자동으로 골라 주는 Smart Articulation(음마다 직접 바꿀 수도 있음), 연주 방식과 셈여림을 함께 조절하는 Dynamics Lane, 마이크 위치 믹서를 갖췄습니다. 가격은 컬렉션 $249, 악기당 $99이고 기존 현악 4종(Violin 1·Viola 1·Cello 1·Contrabass 1)을 모두 가진 사용자는 $149이며, 14일 체험판이 있습니다(Instrument X 1.1.0 필요). <b>Strum Harp</b>(12월 14일 보도)는 스즈키 옴니코드 OM-300을 샘플링한 Soundpaint 악기로, 악기 17종과 프로그램 150개 이상을 담았습니다. 출시가 $29(정가 $39)이며 2027년 1월 1일까지입니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — 실내악·솔로 현악 선율을 사람처럼 표정 있게 쓰고 싶으면 Dreamtonics를, 꿈결 같은 레트로 하프·반주 소리가 필요하면 Strum Harp를 볼 만합니다.</div>
+        <div class="source">출처: <a href="https://bedroomproducersblog.com/2026/12/10/instrument-x-gets-four-new-solo-strings-in-dreamtonics-249-collection/" target="_blank" rel="noopener">Bedroom Producers Blog</a> (2026.12.10), <a href="https://store.dreamtonics.com/product/orchestral-strings-2" target="_blank" rel="noopener">Dreamtonics 공식 스토어</a>, <a href="https://rekkerd.org/soundpaint-releases-strum-harp-virtual-instrument/" target="_blank" rel="noopener">Rekkerd</a> (2026.12.14)</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot"></span><a href="https://thecrowhillcompany.com/bell-drifts/" target="_blank" rel="noopener">Crow Hill Bell Drifts</a> · <a href="https://audiotools.se/downloads/vorlan/" target="_blank" rel="noopener">VORLAN</a> · <a href="https://rekkerd.org/free-resonant-grand-physically-modeled-concert-grand-piano/" target="_blank" rel="noopener">Resonant Grand</a> — 이번 주 무료 악기</h3>
+        <p><b>Bell Drifts</b>(12월 11일, 무료, 윈도우·맥, VST·VST3·AU·AAX)는 비브라폰·글로켄슈필·첼레스타의 트레몰로를 담은 악기로, 필터·Drift·Sparkles·리버브 조절과 템포에 맞출 수 있는 리듬감 있는 펄스 효과 Beatcut이 있습니다. <b>VORLAN</b>(12월 14일, 원하는 가격 지불 방식으로 0원 가능)은 클래식 오실레이터·웨이브테이블·내 오디오를 넣는 그래뉼러·6오퍼레이터 FM을 합친 하이브리드 신스로, 프리셋 256개가 들어 있습니다. <b>Resonant Grand</b>(12월 14일, 무료, 윈도우·맥, VST3·AU·CLAP·단독 실행)는 샘플 없이 계산으로 소리를 만드는 물리 모델링 콘서트 그랜드 피아노로, 마이크와 해머·현·댐퍼 값을 직접 바꿀 수 있습니다.</p>
+        <div class="plain"><b>쉽게 말하면</b> — Bell Drifts는 동화·겨울 분위기의 반짝이는 배경 소리, VORLAN은 사운드 디자인용 신스, Resonant Grand는 용량 부담 없는 피아노가 필요할 때 받아 둘 만합니다.</div>
+        <div class="source">출처: <a href="https://bedroomproducersblog.com/2026/12/11/crow-hill-bell-drifts/" target="_blank" rel="noopener">Bedroom Producers Blog</a> (2026.12.11), <a href="https://bedroomproducersblog.com/2026/12/14/vorlan-adhd/" target="_blank" rel="noopener">Bedroom Producers Blog</a> (2026.12.14), <a href="https://rekkerd.org/free-resonant-grand-physically-modeled-concert-grand-piano/" target="_blank" rel="noopener">Rekkerd</a> (2026.12.14)</div>
+      </div>
+    </div>
+
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.02</span>
+        <h2>지금 진행 중인 할인 &amp; 무료 배포</h2>
+        <span class="tag">특가</span>
+      </div>
+      <div class="card">
+        <div class="tablewrap">
+        <table class="dealtable">
+          <tr><th>제품</th><th>카테고리</th><th>내용</th></tr>
+          <tr><td><a href="https://www.synthtopia.com/content/2026/12/06/zero9-earthwave-synth-features-three-super-saw-oscillators/" target="_blank" rel="noopener">Zero9 — Earthwave</a></td><td>신스(8보이스, 슈퍼소 오실레이터 3개)</td><td>출시가 £35(정가 £49), 12월 16일까지</td></tr>
+          <tr><td><a href="https://rekkerd.org/eastwest-voices-of-opera-vocal-instrument-on-sale/" target="_blank" rel="noopener">EastWest — Voices of Opera</a></td><td>오페라 성악 라이브러리</td><td>$39(정가 $199, 80% 할인), 12월 18일까지</td></tr>
+          <tr><td><a href="https://www.bestservice.com/en/deals/heavyocity_up_to_75_off_8185.html" target="_blank" rel="noopener">Heavyocity — Best Service 할인</a></td><td>시네마틱 라이브러리(Gravity 등)</td><td>최대 75% 할인 — Gravity €179(정가 €495), 12월 18일까지</td></tr>
+          <tr><td><a href="https://www.kvraudio.com/news/vg-trumpet-releases-vg-french-horn-virtual-instrument-vst2-vst3-and-au-70398" target="_blank" rel="noopener">VG Trumpet — VG French Horn</a></td><td>호른 악기(지난 호 소개)</td><td>KVR 코드 VGHORNKVR로 $35.96(정가 $44.95), 12월 21일까지</td></tr>
+          <tr><td><a href="https://www.kvraudio.com/news/fracture-sounds-releases-chamber-strings-for-kontakt-player-69923" target="_blank" rel="noopener">Fracture Sounds — Chamber Strings</a></td><td>체임버 현악 라이브러리</td><td>출시가 $279(정가 $399), 12월 22일까지</td></tr>
+          <tr><td><a href="https://rekkerd.org/epic-cinematic-bundle-x3-for-kontakt-by-hollywood-audio-design-on-sale/" target="_blank" rel="noopener">Hollywood Audio Design — Epic Cinematic Bundle X3</a></td><td>시네마틱 타악·효과·트레일러 음악 번들(Kontakt 정식 버전 필요)</td><td>$24.95(75% 할인), 12월 25일까지</td></tr>
+          <tr><td><a href="https://www.pluginboutique.com/deals/24699" target="_blank" rel="noopener">Native Instruments — Komplete 26</a></td><td>종합 악기·이펙트 번들</td><td>Plugin Boutique 최대 52% 할인 — Standard $301.40·Ultimate $684.20, 12월 31일까지</td></tr>
+          <tr><td><a href="https://www.bestservice.com/en/deals/vienna_symphonic_library_studio_holiday_8321.html" target="_blank" rel="noopener">Vienna Symphonic Library — Studio 시리즈</a></td><td>오케스트라 라이브러리</td><td>최대 약 30% 할인 — Studio Chamber Strings €261(정가 €349) 등, 12월 31일까지</td></tr>
+          <tr><td><a href="https://www.bestservice.com/en/deals/embertone_up_to_60_off_8315.html" target="_blank" rel="noopener">Embertone — Best Service 할인</a></td><td>솔로 현악(Friedlander Violin 등)</td><td>최대 60% 할인 — 솔로 악기 각 €49(정가 €99), 12월 31일까지</td></tr>
+          <tr><td><a href="https://rekkerd.org/soundpaint-releases-strum-harp-virtual-instrument/" target="_blank" rel="noopener">Soundpaint — Strum Harp</a></td><td>옴니코드 샘플 악기(CH.01 소개)</td><td>출시가 $29(정가 $39), 2027년 1월 1일까지</td></tr>
+          <tr><td><a href="https://www.bestservice.com/en/deals/cinesamples_50_off_everything_8347.html" target="_blank" rel="noopener">Cinesamples — Best Service 할인</a></td><td>시네마틱 오케스트라·솔로 라이브러리</td><td>전 제품 50% — Tina Guo $149.50(정가 $299) 등, 1월 12일까지</td></tr>
+          <tr><td><a href="https://www.bestservice.com/en/deals/eastwest_up_to_76_off_8086.html" target="_blank" rel="noopener">EastWest — Best Service 할인</a></td><td>오케스트라 라이브러리(Hollywood 시리즈 등)</td><td>최대 76% 할인 — Hollywood Orchestra Opus Edition Diamond $179(정가 $399) 등, 1월 24일까지</td></tr>
+        </table>
+        </div>
+        <div class="plain"><b>쉽게 말하면</b> — 마감이 빠른 순서로 정리했습니다. 오케스트라 라이브러리가 필요하시면 VSL·Embertone(12월 31일), Cinesamples(1월 12일), EastWest(1월 24일)를 보세요. 지난 호의 Arturia·Spitfire Eternity·Trinity Brass·Naive·stereoEnhancer2·SynthMaster 2 무료 배포는 기한이 지나 내렸습니다. 종료일이 적혀 있지 않은 할인(AudioThing Patchyard, Filipe Leitão Unstable Cello 출시가, BandLab 멤버십 등)은 넣지 않았습니다.</div>
+        <div class="source">출처: 각 행의 링크 (2026.12.15 기준)</div>
+      </div>
+    </div>
+
+    <!-- CH.03 Verified videos/channels -->
+    <div class="channel">
+      <div class="channel-head">
+        <span class="ch-num">CH.03</span>
+        <h2>참고 영상 &amp; 채널</h2>
+        <span class="tag">유튜브</span>
+      </div>
+      <div class="radar-note" style="margin-bottom:14px;">영상·음성 내용을 직접 보고 판단하는 기능은 없어서, 이번 호 기사에 실제로 삽입돼 있던 영상과 공식 사이트에 걸린 채널만 소개합니다.</div>
+      <div class="card">
+        <h3><span class="dot"></span>Orchestral Strings Collection 2 Demo and Comparison | telo sewi</h3>
+        <p>CH.01 Dreamtonics 기사(Bedroom Producers Blog)에 삽입돼 있던 공식 데모 영상입니다.</p>
+        <div class="source">채널: Dreamtonics Co., Ltd. · <a href="https://www.youtube.com/watch?v=_7OYK5iou7c" target="_blank" rel="noopener">영상 보기</a> (YouTube 공식 API로 제목·채널명 확인, 2026.12.15)</div>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span>VAULTS FREE - Bell Drifts</h3>
+        <p>CH.01 Bell Drifts 기사(Bedroom Producers Blog)에 삽입돼 있던 공식 소개 영상입니다.</p>
+        <div class="source">채널: CROW HILL · <a href="https://www.youtube.com/watch?v=KIT2UvI5joE" target="_blank" rel="noopener">영상 보기</a> (YouTube 공식 API로 제목·채널명 확인, 2026.12.15)</div>
+      </div>
+      <div class="spec-list">
+        <span class="spec"><a href="https://www.youtube.com/c/KVRAudioNews" target="_blank" rel="noopener">KVR Audio 공식 채널</a></span>
+      </div>
+    </div>
+
+    <div class="glossary">
+      <div class="channel-head" style="border-bottom:none;margin-bottom:12px;">
+        <span class="ch-num">REF</span>
+        <h2 style="font-size:20px;">이번 호 용어 정리</h2>
+      </div>
+      <details>
+        <summary>VST / AU / AAX란?</summary>
+        <p>모두 "플러그인 규격" 이름이에요. VST는 Windows·Mac 공용, AU는 Mac(로직 프로 등) 전용, AAX는 프로툴즈 전용입니다.</p>
+      </details>
+      <details>
+        <summary>가상악기(Virtual Instrument)란?</summary>
+        <p>실제 악기 없이 컴퓨터 안에서 소리를 만들어내는 소프트웨어예요.</p>
+      </details>
+      <details>
+        <summary>디비지(Divisi)란?</summary>
+        <p>같은 파트(예: 제1바이올린)를 둘 이상으로 나눠 서로 다른 음을 연주하게 하는 편성이에요. 솔로 악기를 여러 대 갖추면 이런 화음 나누기를 자연스럽게 만들 수 있습니다.</p>
+      </details>
+      <details>
+        <summary>물리 모델링이란?</summary>
+        <p>녹음한 소리(샘플)를 재생하는 대신, 현·해머·울림통이 어떻게 진동하는지를 계산해 소리를 실시간으로 만드는 방식이에요. 용량이 작고 세세한 특성을 바꿀 수 있습니다.</p>
+      </details>
+      <details>
+        <summary>MIDI CC란?</summary>
+        <p>건반의 음 말고 모듈레이션 휠·익스프레션 페달·숨 컨트롤러 같은 장치가 보내는 "조절 신호"예요. 이 값을 움직여 연주 중에 셈여림이나 음색을 바꿉니다.</p>
+      </details>
+    </div>
+  </div>
+
+  <footer>
+    <div class="note">
+      <b>이 페이지는 어떻게 갱신되나요?</b><br>
+      매주 화요일 오전 9시, 예약 작업(Scheduled Task)이 대화 없이 스스로 리서치해서 이 파일을 갱신합니다. 단, 그 시간에 Claude 앱이 켜져 있어야 하고(꺼져 있었다면 다음에 앱을 열 때 대신 실행돼요), 완료되면 앱에 알림이 옵니다. 큰 소식이 생겨 정기 갱신 전에 먼저 반영하고 싶으시면 대화창에서 요청해주세요. 두 탭은 같은 페이지 안에서 전환되므로 이 링크 하나만 북마크해두시면 됩니다.
+    </div>
+    <div class="note">
+      <b>지난 호</b><br>
+      <a href="archive/2026-12-08.html" target="_blank" rel="noopener">2026년 12월 8일 호</a> · <a href="archive/2026-12-01.html" target="_blank" rel="noopener">2026년 12월 1일 호</a> · <a href="archive/2026-11-24.html" target="_blank" rel="noopener">2026년 11월 24일 호</a> · <a href="archive/2026-11-17.html" target="_blank" rel="noopener">2026년 11월 17일 호</a> · <a href="archive/2026-11-12.html" target="_blank" rel="noopener">2026년 11월 12일 호</a> · <a href="archive/2026-08-20.html" target="_blank" rel="noopener">2026년 8월 20일 호</a> · <a href="archive/2026-08-18.html" target="_blank" rel="noopener">2026년 8월 18일 호</a> · <a href="archive/2026-08-12.html" target="_blank" rel="noopener">2026년 8월 12일 호</a>
+    </div>
+    업데이트 로그 · v35 (2026-12-15) — 예약 작업 자동 실행(회사 PC). 이번 주(12/9~12/15) 레이더 15개 전수 점검: 수노 v6.1·v6.1-wild(12/14)와 집단소송 두 번째 기각 신청(12/8), 뉴질랜드 공식 차트의 AI 음원 자격 규정(12/14 시행), LANDR Fair Trade AI Access 개방(12/10), 서울시향의 Flow Music 활용 캐럴 초연(12/12) 반영. Stable Audio 윈도우 VST3는 공식 플러그인 페이지가 설치 파일(1.2.0)을 실제로 내려주는 것을 확인해 "지원"으로 정리(메인 가이드만 갱신 지연), Sonilo는 서비스 주소가 sonilo.com/sound로 바뀌고 요금 표시가 달라져 레이더 갱신(출처에서 다시 확인하지 못한 "스트리밍 발매 불가"는 삭제). 나머지 툴은 특이사항 없음. Aiode·Hailuo Music·Beatoven.ai는 12/15 재확인 결과 그대로라 제외 유지, Khaos는 공개 가입·요금제가 없어 미편입. 플러그인 탭은 Eclectic·Orchestral Strings Collection 2·Strum Harp·Bell Drifts·VORLAN·Resonant Grand로 교체하고, 할인 표는 기한이 지난 Arturia·Spitfire Eternity·Trinity Brass·Naive·stereoEnhancer2·SynthMaster 2를 빼고 Voices of Opera·Epic Cinematic Bundle X3·Komplete 26·VSL·Embertone·Strum Harp·Cinesamples를 추가. 용어 정리를 이번 호 내용에 맞게 교체. 발행 전 서브에이전트 3개로 출처 대조 검증해 수정: Khaos를 "게임 작곡가용"이라 한 표현이 공식 사이트에 근거가 없어 "아티스트가 자기 곡으로 자기 AI 모델을 학습"으로 정정하고 12/1부터 파일럿 Workshop이 열린 상태를 반영, 수노 무료 "평생 7곡"을 도움말대로 "9/3 이전 가입자 최대 7곡"으로 정정하고 근거 없는 "스템은 곡 다운로드에 포함" 삭제, Sonilo 연 결제 "40% 할인"이 실제 가격과 맞지 않아 삭제하고 Premium이 할인가임을 명시, VSL 할인율을 "최대 약 30%"로 정밀화, 공식 페이지 내용을 읽지 못한 Eclectic·Dreamtonics 출처의 "확인" 날짜 삭제, LANDR 배분 기준·Beatcut·Resonant Grand·Epic Cinematic 번들 구성 표현 정밀화.<br>
+    v34 (2026-12-08) — 예약 작업 자동 실행(회사 PC). 이번 주(12/2~12/8) 레이더 15개 전수 점검: 유튜브의 전부 AI 생성 곡 구독 정산 제외(12/4)와 수노의 동의·Liner Notes·"사람이 만든 곡" 배지 예고(12/7), PRS의 덴마크 수노 소송 합류(12/3), Zanther의 유디오 소송(12/4)과 소니 소송의 기록 제출 명령, KOMCA 국회 토론회 기준(12/4)·아이버 노벨로 상의 AI 소재 출품 불가(12/7) 반영. Treblo는 Mozart AI 탑재가 실제 출시된 것을 확인, Loudly는 게임 이용 범위를 공식 요금제 설명·라이선스 약관으로 확인해 둘이 엇갈림을 명시(지난 호의 보도 기준 표기 대체). 나머지 툴은 특이사항 없음. 게임 작곡가용 AI 모델 플랫폼 Khaos는 공개 가입·요금제가 없어(대기자 명단만) 편입하지 않음. Aiode·Hailuo Music·Beatoven.ai는 12/8 재확인 결과 그대로라 제외 유지. 플러그인 탭은 VG French Horn·D'Orchestra·Forest Kingdom 3/NADA 업데이트·Naive·Loft Piano로 교체하고, 할인 표는 끝난 블랙프라이데이 할인과 공식 사이트에서 할인이 사라진 Sonuscore를 빼고 Trinity Brass·SynthMaster 2 무료·Naive·Earthwave·Heavyocity·EastWest를 추가. 용어 정리를 이번 호 내용에 맞게 교체. 발행 전 서브에이전트 3개로 출처 대조 검증해 수정: 수노가 유튜브 결정에 "동의"한 게 아니라 "취지에 동의"했다고 정정, 유디오 기록 제출 명령은 12/1 법원 기록임을 명시, Naive 할인 종료일을 공식 사이트 기준 12/13으로 정정(KVR은 12/15)하고 Kontakt 버전 표기를 출처끼리 엇갈려 "정식 버전 필요"로 정리, Sonuscore 제외 사유를 정밀화(샵에 종료일 없는 할인 품목 있음), Forest Kingdom 3의 출처에 없는 "판타지·민속풍" 표현 삭제, SynthMaster 2 무료 기한은 데스크톱판 기준임을 명시.<br>
+    v33 (2026-12-01) — 예약 작업 자동 실행(회사 PC). 이번 주(11/25~12/1) 레이더 14개 전수 점검: 수노로 만든 곡의 인기가요 1위(11/29), 이스벨 집단소송의 수노 기각 신청 불발·원고 16명 추가, Tidal의 전부 AI 생성 음원 삭제 방침(12/9부터) 반영. Treblo는 Mozart AI의 모델 탑재 예고(11/25), Sonilo는 추수감사절 할인, Stable Audio는 윈도우 VST3 표기가 에이블톤 설정 문서에도 있음을 반영(메인 가이드는 여전히 "예정"). 나머지 툴은 특이사항 없음. 올인원 AI 음악 플랫폼 Loudly를 레이더에 신규 편입(가입·요금제·MCP 페이지 생존 확인). Aiode는 가입 페이지가 여전히 대기자 명단 신청서라 Hailuo Music·Beatoven.ai와 함께 제외 유지. 플러그인 탭은 Blueprint: String Chords·G.U.M.·Nectar 5·stereoEnhancer2·Obliterate 2로 교체하고, 할인 표는 끝난 UVI·IK Multimedia와 가격이 달라진 Eventide를 빼고 Fracture Sounds·Soundtoys·AIR·Spitfire Eternity·Chamber Strings를 추가, Impact Soundworks 종료일을 공식 사이트 기준 12/2로, Arturia는 공식 페이지에서 12/9 표기가 사라져 12/8만 남김. 용어 정리를 이번 호 내용에 맞게 교체. 발행 전 서브에이전트 3개로 출처 대조 검증해 수정: Tidal 정리 완료 시점을 출처대로 "연말까지"로 정정("2027년 초" 삭제), 수노 집단소송의 수정 소장이 판결보다 먼저였음을 명확히, Loudly의 "게임은 Pro부터"는 보도 기준이고 공식 페이지 미확인임을 명시, Mozart AI의 Treblo 탑재는 "예고"로 정정, MiniMax 제외 사유를 문서 표현대로 정밀화, Nectar 5의 Vocal Assistant는 신규가 아닌 개선으로 정정, Fracture Sounds 할인의 출처에 없는 "최대 50%" 삭제, Spitfire Eternity 분류를 "합창"에서 "아날로그 신스·가공한 합창·피아노"로 정정, 영상 제목에 붙어 있던 채널명 제거.<br>
+    v32 (2026-11-24) — 예약 작업 자동 실행(회사 PC). 이번 주(11/18~11/24) 레이더 13개 전수 점검: 게임 The Binding of Isaac: Repentance+의 수노 생성 음악 삭제(11/21)와 Eight Mile Style의 수노 소송 수정 소장(침해 사례 108건 추가) 반영, Google Flow Music은 Audiotool의 Spaces 플러그인 지원(11/23), Stable Audio는 플러그인 페이지의 윈도우 VST3 표기를 반영(추가 날짜 미확인, 도움말 문서와 엇갈림 명시). 나머지 툴은 특이사항 없음(Treblo는 이번엔 공식 사이트·가입·요금제 페이지 정상 확인). 영상→음악·효과음 생성 툴 Sonilo를 레이더에 신규 편입(가입·요금제·라이선스 페이지 생존 확인). Aiode·Hailuo Music·Beatoven.ai는 여전히 가입 불가로 제외 유지. 플러그인 탭은 Chamber Strings·Chromaspheres·Magnolia Studio Grand·Nightmare Cello·Herchild 670·SnapClip Pro로 교체하고, 할인 표는 종료된 UVI Orchestral Suite 2, 가격을 재확인 못 한 Sonnox, 날짜가 아닌 조건으로 끝나는 Ableton, 상시 무료인 The Score Elements를 빼고 Orchestral Tools·iZotope·UVI·Impact Soundworks를 추가. 용어 정리를 이번 호 내용(수정 소장·옵트인·메타데이터·레가토·클리퍼)에 맞게 교체. 발행 전 서브에이전트 3개로 출처 대조 검증해 수정: Isaac 카드의 출처에 없는 "패러디"·"개발사" 표현 정정, Sonilo 레이더 Premium 가격에 "연 결제 시" 추가(월 결제는 $40), Sonilo 옵트인 학습이 Symphonic 음원에만 해당함을 명확히, Chromaspheres의 기사 출처에 없는 "HALion 25주년" 삭제, Sonuscore 행의 명시적 근거 없는 "LUX Orchestral Brass 제외" 삭제.<br>
+    v31 (2026-11-17) — 예약 작업 자동 실행(회사 PC). 이번 주(11/13~11/17) 레이더 13개 전수 점검: Suno Bridge 베타(에이블톤 라이브 12·맥·Premier)와 수노 소송 진행 상황(유니버설·소니의 2차 소송 전면 중단 반대, 엘비스 측 수정 소장) 반영, 나머지 12개 툴은 특이사항 없음(Treblo는 공식 사이트가 자동 접속을 막아 "확인 안 됨"으로 표기). Aiode·Hailuo Music·Beatoven.ai는 여전히 가입 불가로 제외 유지. 공식 채널에 Suno·Udio 추가(각 공식 사이트 링크 확인). 지난 호 카드는 지난 호 아카이브로 넘기고 이번 주 소식으로 교체. 플러그인 탭은 MOJO: Flutes·ReSing Choir·Pianoteq 9.3·SplitEQ 2·RipX DAW 9·OB-Xd 4 신제품과 UVI·Sonuscore·Audio Imperia·FabFilter 할인을 추가하고, 진행 여부를 확인하지 못한 SSL Blitzer 할인은 삭제. 작업 중 리서치 결과로 들어온 일부 보고(수노–유니버설 합의, ElevenLabs Music Finetunes, 스포티파이 AI 크레딧)가 출처 URL이 모두 404인 근거 없는 내용으로 확인돼 전부 버리고 다시 작성함. 발행 전 서브에이전트 3개로 출처 대조 검증해 수정: 소송 카드의 출처에 없는 "2024년"·"V6 겨냥" 표현 삭제, MOJO의 미확인 "재즈"·"풀 믹스" 표현 삭제, RipX의 출처 없는 "단독 실행형" 삭제와 제품명 정정, Scaler Detector 설명 정정, Arturia 종료일 표기 근거 명시(공식 페이지에 12/8·12/9 병기), CH.03 Stable Audio 카드의 출처 없는 "세션 템포에 맞춰"·"클라우드 최대 6분" 삭제와 VST3→VST 정정 및 라이선스 학습 출처 추가, ElevenLabs 이용약관 요약을 "Enterprise Music 요금제 전용"(라디오 포함)으로 정밀화.<br>
+    v30 (2026-11-12) — 8/20 이후 12주간 집 PC의 예약 작업이 실행되지 않아 갱신이 멈춰 있었음. 작업 PC에서 수동으로 12주치를 한꺼번에 반영함(이번 호는 "이번 주"가 아니라 8/20~11/12 기간을 다룸). 시작 전, 8/20 자동 실행(v29)이 배포본만 올리고 편집용 원본은 저장소에 올리지 않았던 것을 발견해, 배포본과의 차이를 역산해 원본을 v29로 먼저 복구함(재빌드 결과가 배포본과 동일함을 확인). 레이더 전수 재점검: Suno V6 출시·이전 모델 은퇴·MIDI 입력·다운로드 상한 시행, Suno 대상 신규 소송 5건, ElevenLabs Music v2.5·Instant Soundtracks·UMG 계약 및 셀프서비스 요금제의 영화·TV·스튜디오 게임 이용 제외(지난 호까지의 "상업적 사용 리스크 가장 낮음" 표현 정정), Google Flow Music의 VST3/AU 플러그인 내보내기, Stable Audio 투자·웹앱 개편, Treblo 유료 Pro, Mubert Track Editor, DAW AI 기능(Logic 13·Cubase 16·Pro Tools·Photon·Splice Create), UMG×TYGER, 스트리밍 AI 표시 정책 반영. Aiode(신규 가입 중단)·Hailuo Music(hailuo.ai가 MiniMax 에이전트 서비스로 이동, 음악 API 신규 가입 중단)은 레이더에서 제외. 레이더 정정: Soundraw·Treblo·Mubert 스템 표기 추가와 AIVA 스템 표기 삭제(공식 사이트에 근거 없음), Soundraw 공식 링크 추가, LANDR의 미확인 Blueprints 삭제, Mubert의 "게임 엔진 실시간 연동"을 "API 제공, 엔진 전용 플러그인은 확인 안 됨"으로 정정, Flow Music 링크를 새 주소로 교체, Stable Audio의 출처 불명 "최대 6분 20초" 표기 삭제. 플러그인 탭은 Instrument X·Vienna Performer·Cubase 16·Sinphonica·LUX Brass·Phoenix·Reason Free와 현재 진행 중인 블랙프라이데이 할인으로 전면 교체하고, 기사에 삽입된 영상 4편을 YouTube 공식 API로 확인해 실음. 발행 전 서브에이전트 3개로 모든 카드를 출처와 대조 검증해 오류를 수정함: Reservoir 소송 곡명 정정("Big Yellow Taxi"→"Both Sides Now"), 출처 없는 Splice Create 설명 삭제, 수노 소송 카드의 "모델 세탁"·수노 반박·이스벨 소송 날짜에 실제 근거 출처(RouteNote·Boston.com) 보강, AIVA 스템 표기 삭제(공식 사이트에 근거 없음), Stable Audio 투자 참여사 정정(새로 참여한 곳은 소니뿐, EA·유니버설·워너는 기존 파트너)과 출처 없는 플러그인 "베타" 표기 삭제, Treblo 최신 모델명(Melodia v3) 반영, IK TOTAL VI MAX 2 할인율 정정(96→97%)과 출처에 없는 구성품·가격 삭제, 출처를 붙이지 못한 항목(Flow Music 주소 이전 설명, ElevenLabs의 SoundCloud 연동, BandLab AutoMix, 할인 표 밖 브랜드 세일 언급) 삭제.<br>
+    v29 (2026-08-20) — 예약 작업 자동 실행. v28(2026-08-18)이 다른 세션에서 이미 반영된 것을 확인하고, 그 위에 8/17~8/20 사이 추가로 확인된 소식만 얹어 갱신함(중복 재작성 방지). Suno Studio 2.0 출시(다운로드 상한 예외) 반영, 음악 퍼블리셔 Round Hill Music의 Suno·Anthropic 대상 최대 10억 달러 소송(8/17) 신규 추가, Stable Audio 3.0의 macOS DAW 플러그인·웹앱 믹싱 기능 공개(8/18) 반영, MiniMax의 오픈 웨이트 "Music 3.0" 공개로 Hailuo Music 최대 길이(약 5분) 확인, Beat Shaper(텍스트→MIDI 루프 생성기)를 레이더에 신규 편입. 서브에이전트 출처 검증에서 Beat Shaper 카드의 미확인 이력·소재 정보(창업자 배경, 인큐베이터 등)와 MiniMax Music 3.0 카드의 비공식 2차 출처를 발견해 발행 전 수정함. 플러그인 탭은 FrozenPlain Floe 2.0·SonuScore The Sculpture 신제품과 Plea Tech Worldverb·Delos DSP·Carbonated Audio Still 등 무료 배포, M Media·Soundiron 할인을 추가 반영.<br>
+    v28 (2026-08-18) — 화요일 예약 자동 갱신이 절전 상태 + 웨이크 타이머 미설정으로 불발돼, 다른 PC에서 수동으로 대체 실행함. 그 과정에서 배포 저장소(ai-music-weekly-page)의 v27이 편집용 원본에 반영된 적 없이 배포본에만 직접 커밋됐던 것을 발견해(영상/채널 섹션) 원본에 되살려 넣음 — 앞으로는 배포 저장소를 직접 편집하지 말고 반드시 편집용 원본 → build_pages.py 경로만 쓸 것. 레이더 전수 재점검: Riffle(협업형 브라우저 스튜디오) 신규 편입. Suno의 BMG 라이선싱 계약·독일 GEMA 소송 패소, Treblo 생성곡의 빌보드 진입 논란·자체 판별기 공개, Sony의 Udio 2차 소송(3만여 곡) 반영. 나머지 8개 툴은 이번 주 특이사항 없음으로 확인. 플러그인 탭은 이번 주 신제품(Sweet Audio Scintillate·Prism Audio Catalyst)과 마감 임박 무료 배포로 갱신. 서브에이전트 출처 검증 과정에서 여러 오류를 발견해 발행 전 수정함: "Dusk Audio Tape Echo 2"(출처에 없는 내용, 삭제), Udio·수노 BMG·GEMA 카드의 Variety 유료 결제벽 출처를 접근 가능한 대체 출처로 교체, Riffle 카드의 미확인 기능 3종(무한 캔버스·풀스크린 타임라인·MPC 샘플러) 삭제, Treblo 카드의 미확인 세부사항(공동 크레딧·정확한 날짜·오픈소스 여부·오탐률 수치) 삭제, GEMA 판결의 관할권 설명 정밀화.<br>
+    v27 (2026-08-12) — 영상/채널 소개 섹션 신설(AI 음악 툴 탭 CH.04, 플러그인 탭 CH.03). 영상·음성 내용을 직접 판단하는 기능이 없어서 개별 영상을 골라 추천하진 않고, 각 툴 공식 사이트 자체에 걸린 유튜브 링크(검증됨: AIVA·ElevenLabs·BandLab·LANDR·Mubert·Steinberg·KVR Audio)와, 이번 주 기사에 실제로 삽입돼 있던 영상 1건(Steinberg Classics 소개 영상, YouTube 공식 API로 검증)만 실음.<br>
+    v26 (2026-08-12) — Beatoven.ai를 레이더·CH.02·CH.03 세 곳 모두에서 완전히 제외. 사이트 핵심 기능(가입·로그인)이 죽어있는 것으로 확인된 이상, 경고문을 붙여 남겨두기보다 아예 빼는 게 "적어도 확실한 정보만"이라는 원칙에 맞음. 앞으로 이 페이지는 양보다 신뢰도를 우선함 — 출처·날짜가 명확하지 않거나 서비스 상태가 의심스러운 항목은 싣지 않는다.<br>
+    v25 (2026-08-12) — 출처 신뢰도 전수 재검증: v24에서 발행한 18개 출처를 전부 재점검한 결과, 대부분은 사실이지만 인용이 부실하거나 엉뚱한 출처가 달린 경우가 다수 발견됨(Udio 소송 이송, Mubert API, Vicious Antelope 등 출처 교체). Beatoven.ai는 홈페이지 자체 내비게이션의 Pricing 링크가 404이고 가입·로그인 서브도메인(accounts.beatoven.ai)이 DNS부터 해석 안 되는 것을 확인해 "확인 필요" 경고를 추가함. Hailuo Music(MiniMax)의 최대 생성 길이 스펙은 자료 간 상충이 발견돼 "확인 안 됨"으로 되돌림. 수정 전 원본은 <code>archive/2026-08-12-original-with-citation-issues.html</code>에 기록으로 남겨둠.<br>
+    v24 (2026-08-12) — 예약 작업 첫 자동 실행: 레이더 전수 재점검 후 Aiode·Hailuo Music(MiniMax) 신규 편입, BandLab의 Aiode 인수·LANDR의 Reason Studios 기반 확장(+비활성 계정 수수료)·구글 Flow Music의 Lyria 3.5 업그레이드·Udio 집단소송 이송 확정 반영. 플러그인 탭은 이번 주 신제품(BABY Audio SubCulture)과 무료 배포 목록을 전량 교체.<br>
+    v23 (2026-08-12) — 갱신 방식 안내가 실제와 달라 정정: footer와 상단 배지가 "매주 자동 갱신"을 이미 되는 것처럼 표현했지만 실제로는 예약 작업이 설정된 적이 없었음(확인 후 실제로 생성함 — 매주 화요일 오전 9시). 레이더 제목의 hover 툴팁이 모바일에서 열리지 않는 문제 발견 — 기존 ⓘ 팝오버에 통합해 클릭 기반으로 통일(모바일 호환 + UI 하나 줄임).
+  </footer>
+
+</div>
+
+<script>
+function showTab(name){
+  document.getElementById('tab-tools').classList.toggle('active', name==='tools');
+  document.getElementById('tab-plugins').classList.toggle('active', name==='plugins');
+  document.getElementById('btn-tools').classList.toggle('active', name==='tools');
+  document.getElementById('btn-plugins').classList.toggle('active', name==='plugins');
+}
+function toggleInfo(btn){
+  var pop = btn.nextElementSibling;
+  var open = pop.classList.contains('show');
+  document.querySelectorAll('.info-popover.show').forEach(function(p){ p.classList.remove('show'); });
+  if(!open){ pop.classList.add('show'); }
+}
+document.addEventListener('click', function(e){
+  if(!e.target.classList.contains('info-toggle')){
+    document.querySelectorAll('.info-popover.show').forEach(function(p){ p.classList.remove('show'); });
+  }
+});
+</script>
+</body>
+</html>
